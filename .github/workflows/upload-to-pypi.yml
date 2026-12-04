@@ -10,22 +10,17 @@ on:
 jobs:
   upload:
     runs-on: ubuntu-latest
+    # Must match the environment name of the Trusted Publisher registered on PyPI
+    environment: pypi
+    permissions:
+      contents: read
+      # Required for PyPI trusted publishing (OIDC)
+      id-token: write
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-python@v2
-        with:
-          python-version: 3.14
-
-      - name: "Installs dependencies"
-        run: |
-          pip install -U uv
-          uv sync --group dev --group test
-          pip install -e .
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
 
       - name: "Builds and uploads to PyPI"
         run: |
           uv build
           uv publish
-
-        env:
-          UV_PUBLISH_TOKEN: ${{ secrets.TOKEN_PYPI }}
