@@ -132,19 +132,7 @@ def autodoc(
     include: tuple[str, ...] = (),
     exclude: tuple[str, ...] = (),
 ) -> Docstring:
-    module_name, obj_name = name.rsplit(".", 1)
-    attr = None
-    if ":" in obj_name:
-        obj_name, attr = obj_name.split(":", 1)
-    module = import_module(module_name)
-    assert module
-    obj = getattr(module, obj_name, None)
-    if not obj:
-        raise ValueError(f"Object {obj_name} not found in module {module_name}")
-    if attr:
-        obj = getattr(obj, attr, None)
-        if not obj:
-            raise ValueError(f"Attribute {attr} not found in object {obj_name}")
+    obj = resolve_name(name)
 
     return autodoc_obj(
         obj,
@@ -153,6 +141,49 @@ def autodoc(
         include=include,
         exclude=exclude,
     )
+
+
+def resolve_name(name: str) -> t.Any:
+    """Import the object a dotted path points to.
+
+    The path is a module followed by any number of attributes, like
+    `package.module.function` or `package.module.Class.method`
+    (`package.module.Class:method` is also accepted).
+    The longest prefix that can be imported is the module.
+    """
+    parts = name.replace(":", ".").split(".")
+    if len(parts) < 2 or not all(parts):
+        raise ValueError(f"Invalid import path {name!r}")
+
+    module = None
+    module_name = ""
+    for i in range(len(parts) - 1, 0, -1):
+        module_name = ".".join(parts[:i])
+        try:
+            module = import_module(module_name)
+        except ModuleNotFoundError as err:
+            # Only keep looking if what is missing is (part of) this prefix.
+            # A missing dependency inside an existing module is a real error.
+            missing = err.name or ""
+            if module_name != missing and not module_name.startswith(f"{missing}."):
+                raise
+            continue
+        parts = parts[i:]
+        break
+
+    if module is None:
+        raise ModuleNotFoundError(f"No module found for {name!r}")
+
+    obj = module
+    path = module_name
+    for part in parts:
+        try:
+            obj = getattr(obj, part)
+        except AttributeError:
+            raise ValueError(f"{part!r} not found in {path!r}") from None
+        path = f"{path}.{part}"
+
+    return obj
 
 
 def autodoc_obj(
@@ -173,6 +204,9 @@ def autodoc_obj(
         )
     elif inspect.isfunction(obj) or inspect.ismethod(obj):
         ds = autodoc_function(obj, show_name=show_name)
+    elif isinstance(obj, property):
+        name = getattr(obj.fget, "__name__", "")
+        ds = autodoc_property(name, obj, show_name=show_name)
     else:
         ds = Docstring()
     return ds

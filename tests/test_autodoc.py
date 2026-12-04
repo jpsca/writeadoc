@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from docstring_parser.common import DocstringParam
 
 import writeadoc
@@ -289,6 +290,45 @@ def test_autodoc_full_path():
     assert doc.symbol == "function"
     assert isinstance(doc.signature, str)
     assert "join" in doc.signature
+
+
+def test_autodoc_method_path():
+    """A dotted path can point to a method of a class."""
+    doc = autodoc("tests.test_autodoc.SimpleClass.method")
+
+    assert doc.name == "method"
+    assert doc.symbol == "function"
+    assert doc.signature.startswith("method(")
+    assert "self" not in doc.signature
+    assert [p.name for p in doc.params] == ["x", "y"]
+    assert doc.returns
+    assert doc.methods == []
+
+
+def test_autodoc_method_path_with_colon():
+    doc = autodoc("tests.test_autodoc.SimpleClass:method")
+    assert doc.name == "method"
+
+
+def test_autodoc_property_path():
+    doc = autodoc("tests.test_autodoc.SimpleClass.prop")
+
+    assert doc.name == "prop"
+    assert doc.label == "property"
+    assert doc.short_description == "A test property."
+
+
+def test_autodoc_stdlib_method_path():
+    doc = autodoc("pathlib.Path.exists")
+    assert doc.name == "exists"
+
+
+def test_autodoc_path_not_found():
+    with pytest.raises(ValueError, match="'nope' not found"):
+        autodoc("tests.test_autodoc.SimpleClass.nope")
+
+    with pytest.raises(ModuleNotFoundError):
+        autodoc("not_a_real_package_xyz.thing")
 
 
 def test_autodoc_obj():
