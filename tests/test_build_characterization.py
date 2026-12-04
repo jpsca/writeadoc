@@ -62,7 +62,7 @@ def load_real_docs() -> Docs:
 def freeze_now(docs: Docs) -> None:
     """Pin the `_now` catalog global of a project and all its variants."""
     for instance in (docs, *docs.variants.values()):
-        instance.catalog.jinja_env.globals["_now"] = FROZEN_NOW
+        instance.catalog.globals["_now"] = FROZEN_NOW
 
 
 def snapshot(build_dir: Path) -> str:
@@ -185,7 +185,7 @@ Sitemap: {{ site.base_url }}/sitemap.xml
 """.strip()
 
 LLM_VIEW = """
-{% for page in site.pages|selectattr("source")|list %}
+{% for page in site.pages if page.source %}
 {{ page.render_metadata(url=page.url)|safe }}
 
 {{ page.source|safe }}

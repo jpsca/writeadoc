@@ -32,7 +32,7 @@ _Example of an autodoc for a class_
 ## Example: Function
 
 ```md
-::: api jx.meta.extract_metadata
+::: api jx.dom_id
 :::
 ```
 
@@ -85,12 +85,12 @@ To exclude **all** members (methods, propeties, etc.) of a class, use:
 By default, the name of the function or class is rendered with an `<h2>`, and the names of attributes/methods with `<h3>`. You can change this by adding the starting heading level after the import path:
 
 ```md
-::: api jx.meta.extract_metadata
+::: api jx.dom_id
 :level: 4
 :::
 ```
 
-::: api jx.meta.extract_metadata
+::: api jx.dom_id
 :level: 4
 :::
 

@@ -102,7 +102,7 @@ class NavItem:
         self.pages = pages or []
         self.closed = closed
 
-    def dict(self) -> dict[str, t.Any]:
+    def dict(self):
         return {
             "id": self.id,
             "title": self.title,

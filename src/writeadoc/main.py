@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from functools import partial
 from multiprocessing import Process
 from pathlib import Path
-from tempfile import mkdtemp
+from tempfile import TemporaryDirectory, mkdtemp
 
 # from textwrap import dedent
 import jx
@@ -105,7 +105,11 @@ class Docs:
 
         self.pages_processor = PagesProcessor(self)
 
+        # The Python modules the views are compiled to are kept out of the
+        # project, in a folder that is deleted when the process ends.
+        self._compiled_views = TemporaryDirectory(prefix="wad-views-")
         self.catalog = jx.Catalog(
+            output=self._compiled_views.name,
             site=self.site,
             docs=self,
             _=self.translate,
@@ -135,7 +139,7 @@ class Docs:
             variants[name] = variant.build_target
 
         self.build_target = Build(dir=build_dir, prefix=prefix, variants=variants)
-        self.catalog.jinja_env.globals["build"] = self.build_target  # type: ignore
+        self.catalog.globals["build"] = self.build_target
 
     # Deprecated, removed in 0.29
 
@@ -406,7 +410,7 @@ class Docs:
                 search_data=search_data,
                 globals={"page": page}
             )
-        except jx.JxException as err:
+        except Exception as err:
             raise RuntimeError("Error rendering search page") from err
 
         self._write(self.build_target.out_dir / "search" / "index.html", html)
@@ -458,7 +462,7 @@ class Docs:
     def _render_llm_file(self) -> None:
         try:
             body = self.catalog.render("llm.jx")
-        except jx.JxException as err:
+        except Exception as err:
             raise RuntimeError("Error rendering llms.txt") from err
 
         self._write(self.build_target.out_dir / "llms.txt", body)

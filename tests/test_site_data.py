@@ -1,6 +1,5 @@
 import jx
 import pytest
-from jinja2 import UndefinedError
 
 from writeadoc.types import NavItem, SiteData
 
@@ -72,7 +71,7 @@ class TestUnsetAttributes:
         rendered = catalog.render_string("{{ site.name }}", globals={"site": site})
         assert str(rendered) == "Docs"
 
-        with pytest.raises(UndefinedError, match="no attribute 'nmae'"):
+        with pytest.raises(AttributeError, match="no attribute or item 'nmae'"):
             catalog.render_string("{{ site.nmae }}", globals={"site": site})
 
 
