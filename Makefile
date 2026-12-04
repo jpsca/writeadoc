@@ -1,6 +1,6 @@
 .PHONY: install
 install:
-	uv sync --group dev --group test
+	uv sync --all-groups
 	uv pip install -e .
 
 .PHONY: test

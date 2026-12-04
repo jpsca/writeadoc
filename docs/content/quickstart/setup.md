@@ -14,13 +14,6 @@ uv add writeadoc --group docs
 ```
 :::
 
-::: tab | Using "**Poetry**"
-```bash
-poetry add writeadoc --group docs
-```
-:::
-
-
 ### Or install it by itself
 
 ::: tab | Using "**uv**"

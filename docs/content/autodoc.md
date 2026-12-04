@@ -80,7 +80,7 @@ To exclude **all** members (methods, propeties, etc.) of a class, use:
 :::
 ```
 
-### Changing the Starting Heading Level
+### Changing the level of the header name
 
 By default, the name of the function or class is rendered with an `<h2>`, and the names of attributes/methods with `<h3>`. You can change this by adding the starting heading level after the import path:
 
@@ -90,9 +90,15 @@ By default, the name of the function or class is rendered with an `<h2>`, and th
 :::
 ```
 
+### Not showing the header name
+
+You can also use your own header and hide the default one with `:show_name: false`:
+
+```md
 ::: api jx.dom_id
-:level: 4
+:show_name: false
 :::
+```
 
 
 ## Notes on Docstring Parsing

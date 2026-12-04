@@ -1,6 +1,6 @@
 <footer class="footer">
 	<div>
-		<p class="copy">© 2025</p>
+		<p class="copy">© {{ _now.year }}</p>
 		<p class="madewith">Made with <a href="https://writeadoc.scaletti.dev/" target="_blank" rel="noopener">WriteADoc</a></p>
 	</div>
 </footer>

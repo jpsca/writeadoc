@@ -36,6 +36,47 @@ You must at least set a title, which is used in the navigation sidebar, search, 
 You don't need to repeat the title as a header.
 
 
+### Numbering headers
+
+You can automatically add numbers to each header of page (`h2` or below), by adding `number_headers: true` to its frontmatter.
+
+The numbering scheme will be:
+    
+- `h2` -> `"1. "`, `"2. "`
+- `h3` -> `"1.1 "`, `"1.2 "`
+- `h4` -> `"1.1.1 "`
+- etc.
+
+Example:
+
+```md
+---
+title: Lorem ipsum
+number_headers: true
+---
+
+# Main title
+
+## Cars
+
+### Porsche
+
+### Carrera
+
+### Ferrari
+
+## Colors
+
+### Red
+
+### Yellow
+
+### Blue
+```
+
+![Numbered headers](/assets/images/number-headers-light.png){ .only-light }
+![Numbered headers](/assets/images/number-headers-dark.png){ .only-dark }
+
 ### Description
 
 You can optionally set a page description. This will be used in the HTML metadata for the page.

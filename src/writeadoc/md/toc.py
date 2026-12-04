@@ -76,8 +76,12 @@ def add_toc_hook(
 def number_headings(tokens: list[dict[str, t.Any]]) -> None:
     """Prepend hierarchical numbering to heading tokens of level >= 2.
 
-    Mutates each heading token's ``text`` in place. The numbering scheme is:
-    h2 -> ``"1. "``, ``"2. "``; h3 -> ``"1.1 "``, ``"1.2 "``; h4 -> ``"1.1.1 "``, etc.
+    Mutates each heading token's `text` in place. The numbering scheme is:
+
+    - h2 -> `"1. "`, `"2. "`
+    - h3 -> `"1.1 "`, `"1.2 "`
+    - h4 -> `"1.1.1 "`
+    - etc.
     """
     counters: list[int] = []
     for tok in tokens:
