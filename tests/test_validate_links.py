@@ -271,7 +271,8 @@ class TestValidateLinks:
         """Pages with no source (template-only) should be skipped."""
         page = PageData(
             url="/",
-            meta={"id": "index", "title": "Home", "view": "index.jx"},
+            meta={"id": "index", "title": "Home"},
+            component="theme/index.jx",
         )
 
         assert project.check([page]) == []
@@ -429,8 +430,8 @@ class TestWarningsOutput:
 
     @pytest.fixture
     def docs(self, tmp_root):
-        (tmp_root / "views" / "index.jx").write_text("<h1>Home</h1>")
-        (tmp_root / "views" / "search.jx").write_text("<h1>Search</h1>")
+        (tmp_root / "views" / "theme" / "index.jx").write_text("<h1>Home</h1>")
+        (tmp_root / "views" / "theme" / "search.jx").write_text("<h1>Search</h1>")
         return Docs(str(tmp_root), pages=[], site={"name": "Test"})
 
     def test_header_printed_once_for_several_warnings(self, docs, capsys):

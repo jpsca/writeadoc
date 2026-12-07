@@ -5,7 +5,6 @@ import re
 import shutil
 import signal
 import typing as t
-import warnings
 from collections.abc import Sequence
 from functools import partial
 from multiprocessing import Process
@@ -20,24 +19,12 @@ from .devserver import start_observer, start_server
 from .links import add_prefix_to_markdown, get_prefixed_folders, validate_links
 from .pages import PagesProcessor
 from .types import Build, PageData, SiteData
-from .utils import get_random_messages, logger
-
-
-def warn_moved(old: str, new: str) -> None:
-    """Warn that a `Docs` attribute moved onto the build object.
-
-    `FutureWarning` rather than `DeprecationWarning` on purpose: the reader is
-    running `python docs.py build`, and a `DeprecationWarning` raised from inside
-    a template render is silent under the default filters, which would make the
-    warning useless.
-    """
-    warnings.warn(
-        f"`docs.{old}` is deprecated and will be removed in 0.29."
-        f" Use `{new}` in a view, or `docs.build_target.{new.split('.')[1]}`"
-        " in Python.",
-        FutureWarning,
-        stacklevel=3,
-    )
+from .utils import (
+    get_random_messages,
+    importmap_json,
+    logger,
+    markdown_tag,
+)
 
 
 class Docs:
@@ -56,7 +43,9 @@ class Docs:
     assets_dir: Path
     views_dir: Path
     archive_dir: Path
+    pages_dir: Path
 
+    importmap: dict[str, str]
     debug: bool = False
 
     def __init__(
@@ -69,6 +58,10 @@ class Docs:
         prefix: str = "",
         variants: "dict[str, Docs] | None" = None,
         skip_home: bool = False,
+        pages_dir: str | Path | None = None,
+        compiled_dir: str | Path | None = None,
+        importmap: dict[str, str] | None = None,
+        extra_folders: Sequence[str | Path] = (),
     ):
         """
         Initialize the Docs object.
@@ -93,6 +86,15 @@ class Docs:
         self.views_dir = root_dir / "views"
         self.archive_dir = root_dir / "archive"
 
+        pages_dir = pages_dir or TemporaryDirectory(prefix="wad-pages-").name
+        self.pages_dir = Path(pages_dir)
+        logger.debug(f"Pages directory: {self.pages_dir}")
+        (self.pages_dir / "pages").mkdir(exist_ok=True, parents=True)
+
+        compiled_dir = compiled_dir or TemporaryDirectory(prefix="wad-py-").name
+        self.compiled_dir = Path(compiled_dir)
+        logger.debug(f"Compiled directory: {self.compiled_dir}")
+
         self.pages = pages
         self.site = SiteData(**(site or {}))
         self.skip_home = skip_home
@@ -103,18 +105,22 @@ class Docs:
             variant.is_main = False
 
         self.pages_processor = PagesProcessor(self)
+        self.importmap = importmap or {}
 
-        # The Python modules the views are compiled to are kept out of the
-        # project, in a folder that is deleted when the process ends.
-        self._compiled_views = TemporaryDirectory(prefix="wad-views-")
         self.catalog = jx.Catalog(
-            output=self._compiled_views.name,
+            output=self.compiled_dir,
             site=self.site,
             docs=self,
+            tags={"markdown": markdown_tag},
             _=self.translate,
             _now=datetime.datetime.now(tz=datetime.timezone.utc),
             _insert_asset=self.insert_asset,
+            _render_importmap=self.render_importmap,
         )
+        for folder in extra_folders:
+            self.catalog.add_folder(Path(folder))
+        self.catalog.globals["catalog"] = self.catalog
+
         self._set_build_target(
             build_dir=root_dir / "build",
             prefix=prefix.strip("/").strip(),
@@ -140,38 +146,16 @@ class Docs:
         self.build_target = Build(dir=build_dir, prefix=prefix, variants=variants)
         self.catalog.globals["build"] = self.build_target
 
-    # Deprecated, removed in 0.29
-
-    @property
-    def prefix(self) -> str:
-        """Deprecated. Use `build.prefix` in a view, `build_target.prefix` in Python."""
-        warn_moved("prefix", "build.prefix")
-        return self.build_target.prefix
-
-    @prefix.setter
-    def prefix(self, value: str) -> None:
-        warn_moved("prefix", "build.prefix")
-        self._set_build_target(build_dir=self.build_target.dir, prefix=value)
-
-    @property
-    def build_dir(self) -> Path:
-        """Deprecated. Use `build.dir` in a view, `build_target.dir` in Python."""
-        warn_moved("build_dir", "build.dir")
-        return self.build_target.dir
-
-    @build_dir.setter
-    def build_dir(self, value: Path) -> None:
-        warn_moved("build_dir", "build.dir")
-        self._set_build_target(build_dir=value, prefix=self.build_target.prefix)
-
     def init_catalog(self):
-        strings_file = self.views_dir / "strings.json"
+        strings_file = self.views_dir / "theme" / "strings.json"
         if strings_file.exists():
             strings_data = json.loads(strings_file.read_text())
             self.strings = strings_data.get(self.site.lang, {})
         else:
             self.strings = {}
+
         self.catalog.add_folder(self.views_dir)
+        self.catalog.add_folder(self.pages_dir)
 
     def check_catalog(self):
         print("\nValidating views...")
@@ -217,8 +201,10 @@ class Docs:
     def cli_run(self) -> None:
         """Run the documentation server and watch for changes.
         """
+        build_target = Path(mkdtemp(prefix="wad-"))
+        logger.debug(f"Build target directory: {build_target}")
         self._set_build_target(
-            build_dir=Path(mkdtemp(prefix="wad-")),
+            build_dir=build_target,
             prefix=self.build_target.prefix,
         )
 
@@ -266,6 +252,8 @@ class Docs:
             print("Documentation is available in the `build` folder.")
 
     def build(self, *, devmode: bool = True, llm: bool = False, boring: bool = False) -> None:
+        self.catalog.compile()
+
         if not boring:
             messages = get_random_messages(3)
             print(f"{messages[0]}...")
@@ -326,6 +314,39 @@ class Docs:
             return Markup(asset_path.read_text(encoding="utf-8").strip())
         return ""
 
+    def render_importmap(self) -> str:
+        """Render a script tag containing the import map for the app's assets.
+
+        An import map is a JSON object that maps module specifiers to URLs, allowing
+        you to use bare module specifiers in your JavaScript code. For example, with
+        the following import map:
+
+        ```html
+        <script type="importmap">
+        {
+            "imports": {
+                "my-lib": "/static/my-lib.js"
+            }
+        }
+        </script>
+        ```
+
+        You can import `my-lib` in your JavaScript code like this:
+    `
+        ```js
+        import { something } from "my-lib";
+        ```
+
+        The `render_importmap` function generates a script tag with the import map
+        based on the docs configuration.
+
+        """
+        if not self.importmap:
+            return ""
+        json_imports = importmap_json(self.importmap, prefix="/assets/")
+        tags = f'<script type="importmap" data-turbo-track="reload">{json_imports}</script>'
+        return Markup(tags)
+
     def log(self, *args: t.Any) -> None:
         if self.debug:
             print(" ".join(str(arg) for arg in args))
@@ -339,13 +360,14 @@ class Docs:
         self.log(outpath)
 
     def _render_page(self, page: PageData) -> None:
+        logger.debug("Rendering page: %s => %s", page.url, page.component)
         try:
             html = self.catalog.render(
-                page.view,
+                page.component or "",
                 globals={"page": page}
             )
         except Exception as err:
-            raise RuntimeError(f"Error rendering {page.filepath}") from err
+            raise RuntimeError(f"Error rendering {page.component}") from err
 
         self._write(self.build_target.dir / str(page.url).strip("/") / "index.html", html)
         self._write_source(page)
@@ -385,7 +407,7 @@ class Docs:
         self._write(outpath, f"{page.render_metadata(url=page.url)}\n\n{source}\n")
 
     def _render_search_page(self) -> None:
-        if not (self.views_dir / "search.jx").exists():
+        if not (self.views_dir / "theme/search.jx").exists():
             logger.warning("No search.jx view found.")
             return None
 
@@ -396,8 +418,8 @@ class Docs:
             meta={
                 "id": "search",
                 "title": "Search",
-                "view": "search.jx",
             },
+            component="theme/search.jx",
         )
         search_data = {}
         for p in self.site.pages:
@@ -405,7 +427,7 @@ class Docs:
 
         try:
             html = self.catalog.render(
-                page.view,
+                page.component or "",
                 search_data=search_data,
                 globals={"page": page}
             )
@@ -449,7 +471,7 @@ class Docs:
             )
             try:
                 body = self.catalog.render(
-                    f"{file}.jx",
+                    f"theme/{file}.jx",
                     globals={"page": page}
                 )
             except jx.ComponentNotFoundError:

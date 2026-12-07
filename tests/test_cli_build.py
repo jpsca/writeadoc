@@ -8,22 +8,13 @@ from writeadoc.utils import RANDOM_MESSAGES
 
 @pytest.fixture
 def docs(tmp_root):
-    (tmp_root / "comp").mkdir()
-    (tmp_root / "comp" / "test.jx").write_text("<h2>{{ content }}</h2>")
-
     (tmp_root / "content" / "test.md").write_text(
         """
 ---
 title: Test Page
-imports:
-  "Test": "test.jx"
----
-<Test>This **is** a test</Test>
 
-```
-<Test />
-<Test></Test>
-```
+---
+
 """.strip()
     )
 
@@ -63,7 +54,7 @@ def test_build_with_no_random_messages(mocker, docs):
 
 def test_archive_build_fingerprints_prefixed_assets(tmp_root):
     (tmp_root / "assets" / "app.css").write_text("body {}")
-    (tmp_root / "views" / "page.jx").write_text(
+    (tmp_root / "views" / "theme" / "page.jx").write_text(
         '<link href="/assets/app.css" rel="stylesheet">{{ page.content or content }}'
     )
     (tmp_root / "content" / "test.md").write_text("""

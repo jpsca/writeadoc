@@ -18,12 +18,19 @@
 <link rel="stylesheet" href="/assets/css/base.css" />
 <link rel="stylesheet" href="/assets/css/layout.css" />
 <link rel="stylesheet" href="/assets/css/custom.css" />
+{% for url in assets.collect_css() -%}
+  <link rel="stylesheet" href="/assets/{{ url }}">
+{% endfor -%}
 
 <Metadata />
+{{ _render_importmap() }}
 
 <script type="module" src="/assets/js/turbo.min.js"></script>
 <script type="module" src="/assets/js/script.js"></script>
-{{ assets.render() -}}
+{% for url in assets.collect_js() -%}
+<script src="/assets/{{ url }}" type="module"></script>
+{% endfor -%}
+
 <script src="/assets/js/lunr.min.js"></script>
 {%- if site.lang != "en" %}
 <script src="/assets/js/lunr.{{ site.lang }}.min.js"></script>

@@ -411,8 +411,8 @@ def test_render_class_with_attributes(tmp_root):
     Regression: `autodoc_attr` returned a type the `Autodoc` component could not
     render, so any such class crashed the build.
     """
-    (tmp_root / "views" / "autodoc.md.jx").write_text(
-        (BLUEPRINT_VIEWS / "autodoc.md.jx").read_text()
+    (tmp_root / "views" / "theme" / "autodoc.md.jx").write_text(
+        (BLUEPRINT_VIEWS / "theme" / "autodoc.md.jx").read_text()
     )
     (tmp_root / "content" / "api.md").write_text(
         "---\ntitle: API\n---\n\n::: api tests.test_autodoc.SimpleClass\n:::\n"

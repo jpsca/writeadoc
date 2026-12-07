@@ -1,5 +1,5 @@
 import typing as t
-from collections.abc import MutableMapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from uuid import uuid4
 
@@ -146,7 +146,7 @@ class PagesProcessor:
         if self.docs.skip_home:
             return None
 
-        if not (self.docs.views_dir / "index.jx").exists():
+        if not (self.docs.views_dir / "theme/index.jx").exists():
             logger.warning("No index.jx view found.")
             return None
 
@@ -155,10 +155,18 @@ class PagesProcessor:
         md_index = self.docs.content_dir / "index.md"
         if md_index.exists():
             source, meta = self.read_file(md_index)
-            html, state = self.render_markdown(source, meta, filepath=md_index)
+            html, state = render_markdown(
+                source.strip(),
+                meta=meta,
+                __file__=str(md_index)
+            )
             meta.setdefault("id", "index")
             meta.setdefault("title", self.docs.site.name)
-            meta.setdefault("view", "index.jx")
+            meta.setdefault("view", "theme/index.jx")
+
+            jx_source = render_components(html, meta)
+            component = "pages/index.jx"
+            (self.docs.pages_dir / component).write_text(jx_source)
 
             return PageData(
                 url=url,
@@ -166,6 +174,7 @@ class PagesProcessor:
                 source=source,
                 content=Markup(html),
                 filepath=md_index,
+                component=component,
                 toc=state.get("toc_items", []),
             )
 
@@ -175,8 +184,8 @@ class PagesProcessor:
             meta={
                 "id": "index",
                 "title": self.docs.site.name,
-                "view": "index.jx",
             },
+            component="theme/index.jx"
         )
 
     def process_items(
@@ -264,7 +273,8 @@ class PagesProcessor:
         section_url: str = "",
         parents: tuple[str, ...] = (),
     ) -> NavItem:
-        url = f"/docs/{Path(filename).with_suffix('').as_posix().strip('/')}/"
+        relpath = Path(filename).with_suffix("").as_posix().strip("/")
+        url = f"/docs/{relpath}/"
         if self.docs.build_target.prefix:
             url = f"/{self.docs.build_target.prefix}{url}"
 
@@ -272,13 +282,21 @@ class PagesProcessor:
         source, meta = self.read_file(filepath)
 
         def _render(**globals: t.Any) -> str:
-            return self.docs.catalog.render("autodoc.md.jx", **globals)
+            return self.docs.catalog.render("theme/autodoc.md.jx", **globals)
 
         source = render_autodoc(source.strip(), render=_render)
         try:
-            html, state = self.render_markdown(source, meta, filepath=filepath)
+            html, state = render_markdown(
+                source.strip(),
+                meta=meta,
+                __file__=str(filepath)
+            )
         except Exception as err:
             raise RuntimeError(f"Error processing {filepath}") from err
+
+        jx_source = render_components(html, meta)
+        component = str(f"pages/{relpath}.jx")
+        (self.docs.pages_dir / component).write_text(jx_source)
 
         page = PageData(
             url=url,
@@ -288,6 +306,7 @@ class PagesProcessor:
             source=source,
             content=Markup(html),
             filepath=filepath,
+            component=component,
             toc=state.get("toc_items", []),
             parents=parents,
         )
@@ -308,21 +327,6 @@ class PagesProcessor:
         source = filepath.read_text(encoding="utf-8")
         source, meta = extract_metadata(source)
         return source, meta
-
-    def render_markdown(self, source: str, meta: TMetadata, filepath: Path) -> tuple[str, MutableMapping]:
-        source = source.strip()
-        html, state = render_markdown(source, meta=meta, __file__=str(filepath))
-
-        if imports := meta.get("imports"):
-            if not isinstance(imports, dict):
-                raise ValueError("Invalid 'imports' in metadata, must be a dict")
-            html = render_components(
-                html,
-                imports,
-                render_string=self.docs.catalog.render_string,
-            )
-
-        return html, state
 
     def set_prev_next(self) -> None:
         """Set the previous and next references for each page in the

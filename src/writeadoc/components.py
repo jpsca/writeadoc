@@ -14,7 +14,8 @@ pulled out first and put back once the braces are neutralized.
 """
 
 import re
-from collections.abc import Callable
+
+from writeadoc.types import TMetadata
 
 
 __all__ = ("render_components",)
@@ -32,34 +33,37 @@ FILL_OPEN = "\u0004"
 FILL_CLOSE = "\u0005"
 
 
-def render_components(
-    html: str,
-    imports: dict[str, str],
-    *,
-    render_string: Callable[[str], str],
-) -> str:
+def render_components(html: str, meta: TMetadata) -> str:
     """Render the components used in a page, leaving literal braces alone.
 
     Arguments:
         html: The HTML produced from the markdown source.
-        imports: The components to import, by name, from the page metadata.
-        render_string: Renders a template source, normally `Catalog.render_string`.
+        meta: The page metadata
 
     Returns:
         The HTML with every component rendered.
 
     """
+    imports = meta.get("imports", {})
+    if not isinstance(imports, dict):
+        raise ValueError("Invalid 'imports' in metadata, must be a dict")
+
+    # The layout view to use for rendering this page
+    view = meta.get("view", "theme/page.jx")  # The layout view to use for rendering this page
+    imports["PageLayout"] = view
+
     html, fill_tags = protect_fill_tags(html, imports)
 
     html = html.replace("{", OPEN_REPL).replace("}", CLOSE_REPL)
+    html = html.replace(OPEN_REPL, "{%raw%}{{%endraw%}").replace(CLOSE_REPL, "{%raw%}}{%endraw%}")
     for token, tag in fill_tags:
         html = html.replace(token, tag)
 
-    jx_imports = "\n".join(
-        f'{{# import "{path}" as {name} #}}' for name, path in imports.items()
-    )
-    rendered = str(render_string(f"{jx_imports}\n{html}"))
-    return rendered.replace(OPEN_REPL, "{").replace(CLOSE_REPL, "}")
+    jx_header = list({
+        f'{{# import "{path}" as {name} #}}'
+        for name, path in imports.items()
+    })
+    return f"{'\n'.join(jx_header)}\n<PageLayout>\n{html}\n</PageLayout>"
 
 
 def protect_fill_tags(

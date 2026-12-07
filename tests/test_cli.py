@@ -7,7 +7,7 @@ from writeadoc import Docs
 
 @pytest.fixture
 def docs(tmp_root):
-    (tmp_root / "views" / "index.jx").write_text("<h1>Home</h1>")
+    (tmp_root / "views" / "theme" / "index.jx").write_text("<h1>Home</h1>")
     (tmp_root / "content" / "one.md").write_text("---\ntitle: One\n---\n\nHi.")
     return Docs(tmp_root, pages=["one.md"])
 
@@ -71,7 +71,7 @@ class TestProjectRoot:
 
     def test_a_file_root_uses_its_folder(self, tmp_root):
         """`Docs(__file__, ...)` is how every `docs.py` calls it."""
-        (tmp_root / "views" / "index.jx").write_text("<h1>Home</h1>")
+        (tmp_root / "views" / "theme" / "index.jx").write_text("<h1>Home</h1>")
         (tmp_root / "docs.py").write_text("")
 
         docs = Docs(tmp_root / "docs.py", pages=[])

@@ -2,7 +2,7 @@
 title: Welcome to WriteADoc
 ---
 
-Please read the [WriteADoc](https://writeadoc.scaletti.dev) documentation to learn how to use it.
+Hi! Please read the [WriteADoc](https://writeadoc.scaletti.dev) documentation to learn how to use it.
 
 ---
 

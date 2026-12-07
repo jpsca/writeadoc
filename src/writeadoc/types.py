@@ -151,6 +151,7 @@ class PageData:
     source: str
     content: str
     filepath: Path | None = None
+    component: str | None = None
     prev: PageRef | None = None
     next: PageRef | None = None
     search_data: TSearchData | None = None
@@ -167,6 +168,7 @@ class PageData:
         source: str = "",
         content: str = "",
         filepath: Path | None = None,
+        component: str | None = None,
         toc: list[dict[str, t.Any]] | None = None,
         parents: tuple[str, ...] = (),
     ):
@@ -179,6 +181,7 @@ class PageData:
         self.source = source
         self.content = content
         self.filepath = filepath
+        self.component = component
         self.toc = toc or []
         self.parents = parents
 
@@ -196,11 +199,6 @@ class PageData:
     def icon(self) -> str:
         """The `icon` from the front matter, for the navigation."""
         return self.meta.get("icon", "")
-
-    @property
-    def view(self) -> str:
-        """The view rendering this page, from the front matter."""
-        return self.meta.get("view", "page.jx")
 
     def __repr__(self) -> str:
         return f"<Page {self.url}>"
@@ -247,8 +245,14 @@ class SiteData:
     archived: bool = False
     pages: list[PageData]
     nav: list[NavItem]
+    importmap: dict[str, str]
 
     def __init__(self, **data: t.Any):
+        self.importmap = {}
+        self.archived = False
+        self.pages = []
+        self.nav = []
+
         for key, value in data.items():
             if key.startswith("_"):
                 continue
@@ -258,6 +262,3 @@ class SiteData:
         if self.base_url.endswith("/"):
             self.base_url = self.base_url.rstrip("/")
 
-        self.archived = False
-        self.pages = []
-        self.nav = []

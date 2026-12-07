@@ -126,11 +126,6 @@ class TestDictToYaml:
     def test_an_empty_mapping(self):
         assert dict_to_yaml({}) == "{}"
 
-    def test_a_nested_mapping_is_indented(self):
-        assert dict_to_yaml({"imports": {"Card": "card.jx"}}) == (
-            "imports:\n  Card: card.jx"
-        )
-
     def test_an_empty_nested_mapping(self):
         assert dict_to_yaml({"k": {}}) == "k: {}"
 

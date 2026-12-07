@@ -27,7 +27,7 @@ def rebuilds(tmp_path, monkeypatch):
                 SimpleNamespace(
                     src_path=src.encode() if as_bytes else src,
                     event_type="modified",
-                )
+                )  # type: ignore
             )
             return len(calls) > before
 
@@ -40,7 +40,7 @@ class TestWhatTriggersARebuild:
 
     @pytest.mark.parametrize(
         "path",
-        ["content/page.md", "views/page.jx", "content/docs.py", "views/deep/x.md"],
+        ["content/page.md", "views/theme/page.jx", "content/docs.py", "views/theme/deep/x.md"],
     )
     def test_watched_folders_and_extensions(self, rebuilds, path):
         assert rebuilds()(path) is True

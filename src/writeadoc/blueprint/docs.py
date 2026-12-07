@@ -23,6 +23,11 @@ docs = Docs(
         "version": "1.0",
         "source_code": "https://github.com/yourusername/yourproject/",
     },
+    # It allows you to import JS files without needing to process them first with a bundler.
+    # The values must be paths relative to the `assets/` folder or an URL.
+    importmap = {
+        "@hotwired/turbo": "js/vendor/turbo.js",
+    }
 )
 
 
