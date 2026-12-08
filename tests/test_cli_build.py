@@ -18,9 +18,7 @@ title: Test Page
 """.strip()
     )
 
-    docs = Docs(tmp_root, pages=["test.md"])
-    docs.catalog.add_folder(tmp_root / "comp")
-    return docs
+    return Docs(tmp_root, pages=["test.md"])
 
 
 def test_build_with_random_messages(mocker, docs):
@@ -96,3 +94,32 @@ def test_variants_are_not_silenced_without_boring(docs_with_variant, capsys):
     docs_with_variant.build(boring=False)
 
     assert _random_messages_in(capsys.readouterr().out)
+
+
+def test_nested_pages_and_llms_txt_are_built(tmp_root):
+    (tmp_root / "views" / "theme" / "llm.jx").write_text(
+        "{% for page in site.pages %}{{ page.title }}\n{% endfor %}"
+    )
+    (tmp_root / "content" / "guide").mkdir()
+    (tmp_root / "content" / "guide" / "start.md").write_text("---\ntitle: Start\n---\nHi")
+
+    docs = Docs(tmp_root, pages=["guide/start.md"])
+    docs.cli_build(archive=False, llm=True, boring=True)
+
+    assert (tmp_root / "build" / "docs" / "guide" / "start" / "index.html").exists()
+    assert "Start" in (tmp_root / "build" / "llms.txt").read_text()
+
+
+def test_the_base_url_follows_the_prefix_without_repeating_it(tmp_root):
+    (tmp_root / "content" / "test.md").write_text("---\ntitle: Test\n---\nHi")
+    docs = Docs(
+        tmp_root,
+        pages=["test.md"],
+        prefix="v2",
+        site={"base_url": "https://example.test"},
+    )
+
+    docs.build(boring=True)
+    docs.build(boring=True)
+
+    assert docs.site.base_url == "https://example.test/v2"

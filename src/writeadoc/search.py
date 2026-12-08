@@ -1,4 +1,5 @@
 import re
+from html import escape
 from html.parser import HTMLParser
 
 from .types import PageData, TSearchData
@@ -81,29 +82,11 @@ REMOVE_TAGS_KEEP_CONTENT = (
     "tfoot",
 )
 
-HTML_HEADER = (
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-)
+HTML_HEADER = ("h1", "h2", "h3", "h4", "h5", "h6")
 
 HTML_PRE = "pre"
 
-HTML_FRAGMENT_SEP = (
-    "blockquote",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "p",
-    "pre",
-    "table",
-)
+HTML_FRAGMENT_SEP = (*HTML_HEADER, "blockquote", "p", "pre", "table")
 
 RX_MULTIPLE_SPACES = re.compile(r"\s+")
 
@@ -145,82 +128,56 @@ def prepare_html(html: str) -> str:
 
 
 class TextExtractor(HTMLParser):
-    docs: TSearchData
-    _tag: str = "p"
-    _in_header: bool = False
+    """Split the text of a page into fragments, one per block of content.
 
-    _page: PageData
-    _fragment_size: int
-    _overlap_size: int
-    _hash: str
-    _title: list[str]
-    _content: list[str]
-    _id: int
+    Each fragment is indexed under the heading it follows.
+    """
 
     def __init__(self, page: PageData):
         super().__init__()
-        self.docs = {}
+        self.docs: TSearchData = {}
         self._page = page
+        self._tag = "p"
+        self._in_header = False
         self._hash = ""
-        self._title = []
-        self._content = []
+        self._title: list[str] = []
+        self._content: list[str] = []
         self._id = 1
 
     def handle_starttag(self, tag: str, attrs: list):
         self._tag = tag
 
-        if tag in HTML_FRAGMENT_SEP:
-            if self._content:
-                self.save_fragment()
+        if tag in HTML_FRAGMENT_SEP and self._content:
+            self.save_fragment()
 
         if tag in HTML_HEADER:
             self._title = []
             self._in_header = True
-            if "id" in dict(attrs):
-                self._hash = dict(attrs)["id"]
-            return
+            header_id = dict(attrs).get("id")
+            if header_id is not None:
+                self._hash = header_id
 
     def handle_endtag(self, tag: str):
         if tag in HTML_HEADER:
             self._in_header = False
-            return
 
     def handle_data(self, data: str):
         if self._tag == HTML_PRE:
-            data = (
-                data
-                .replace("&", "&amp;")
-                .replace(">", "&gt;")
-                .replace("<", "&lt;")
-            )
             if data.strip():
-                self._content.append(f"<pre>{data}</pre>")
+                self._content.append(f"<pre>{escape(data, quote=False)}</pre>")
             return
 
         if self._in_header:
-            data = (
-                data
-                .replace("&para;", "")
-                .replace("&", "&amp;")
-                .replace(">", "&gt;")
-                .replace("<", "&lt;")
-                .replace("¶", "")
-                .replace("\n", "")
-            )
-            data = RX_MULTIPLE_SPACES.sub(" ", data)
-            if data:
-                self._title.append(data)
+            data = data.replace("&para;", "").replace("¶", "")
+
+        data = escape(data, quote=False).replace("\n", "")
+        data = RX_MULTIPLE_SPACES.sub(" ", data)
+        if not data:
             return
 
-        data = (
-            data
-            .replace("\n", "")
-            .replace("&", "&amp;")
-            .replace(">", "&gt;")
-            .replace("<", "&lt;")
-        )
-        if data:
-            data = RX_MULTIPLE_SPACES.sub(" ", data)
+        if self._in_header:
+            self._title.append(data)
+        else:
             self._content.append(data)
 
     def save_fragment(self):

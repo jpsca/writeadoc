@@ -44,10 +44,7 @@ class Tab(DirectivePlugin):
             md.renderer.register("tabbed_set", render_tabbed_set)
 
         # Register the grouping hook (runs before rendering)
-        def hook(markdown: "Markdown", state: "BlockState") -> None:
-            _group_tabs_hook(markdown, state)
-
-        md.before_render_hooks.append(hook)
+        md.before_render_hooks.append(_group_tabs_hook)
 
 
 def render_tab(self: t.Any, text: str, **attrs: t.Any) -> str:

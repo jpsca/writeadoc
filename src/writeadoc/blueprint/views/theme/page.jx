@@ -1,6 +1,6 @@
-{# import "./layout.jx" as Layout #}
-{# import "./page_pager.jx" as PagePager #}
-{# import "./page_toc.jx" as PageToc #}
+{# import "theme/layout.jx" as Layout #}
+{# import "theme/page_pager.jx" as PagePager #}
+{# import "theme/page_toc.jx" as PageToc #}
 
 <Layout sidebar>
   <div class="page__wrapper">

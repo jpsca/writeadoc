@@ -1,4 +1,4 @@
-{# import "./layout.jx" as Layout #}
+{# import "theme/layout.jx" as Layout #}
 
 <Layout>
   <div class="page page--docs">

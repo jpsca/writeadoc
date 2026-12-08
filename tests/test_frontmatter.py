@@ -152,3 +152,8 @@ def test_a_value_of_another_type_falls_back_to_its_string_form():
     from datetime import date
 
     assert dict_to_yaml({"date": date(2024, 1, 31)}) == "date: 2024-01-31"
+
+
+def test_a_backslash_is_escaped_inside_a_quoted_value():
+    """A quoted YAML string reads `\\` as an escape, so it has to be doubled."""
+    assert dict_to_yaml({"path": 'C:\\docs "new"'}) == 'path: "C:\\\\docs \\"new\\""'

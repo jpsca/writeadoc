@@ -1,4 +1,9 @@
-"""Validation of the internal links found in the markdown sources."""
+"""Validation of the internal links, and the URL prefix of a documentation.
+
+The views and the markdown sources write root-relative URLs without the prefix
+(`/docs/page/`). `add_prefix_to_html` and `add_prefix_to_markdown` add it to
+what is published, and `validate_links` resolves the links the same way.
+"""
 
 import posixpath
 import re
@@ -9,7 +14,12 @@ from pathlib import Path
 from .types import PageData
 
 
-__all__ = ("LinkWarning", "add_prefix_to_markdown", "validate_links")
+__all__ = (
+    "LinkWarning",
+    "add_prefix_to_html",
+    "add_prefix_to_markdown",
+    "validate_links",
+)
 
 
 RX_LINK = re.compile(r"\[([^\]]*)\]\(([^)\s]+)(?:\s[^)]*)?\)")
@@ -103,27 +113,43 @@ def validate_links(
     return warnings
 
 
+def add_prefix_to_html(out_dir: Path, *, prefix: str, is_main: bool = True) -> None:
+    """Add the documentation prefix to the root-relative URLs of the built HTML."""
+    folders = get_prefixed_folders(prefix=prefix, is_main=is_main)
+    if not folders:
+        return
+
+    rx_urls = re.compile(
+        rf"""(href|src|action|poster|data|srcset|data-src)=("|')/({"|".join(folders)})/"""
+    )
+
+    def add_prefix(match: re.Match[str]) -> str:
+        attr, quote, folder = match.groups()
+        return f"{attr}={quote}/{prefix}/{folder}/"
+
+    for html_file in out_dir.rglob("*.html"):
+        content = html_file.read_text(encoding="utf-8")
+        html_file.write_text(rx_urls.sub(add_prefix, content), encoding="utf-8")
+
+
 def add_prefix_to_markdown(source: str, *, prefix: str, is_main: bool = True) -> str:
     """Add the documentation prefix to the root-relative links of a markdown source.
 
-    The counterpart of `_add_prefix_to_urls`, which does this to the rendered
-    HTML. Without it the markdown a prefixed page publishes would link out of its
-    own prefix and back to the unprefixed site.
+    The counterpart of `add_prefix_to_html`. Without it the markdown a prefixed
+    page publishes would link out of its own prefix and back to the unprefixed
+    site.
 
     Only the target of a markdown link is touched, so a link title is left alone,
     and fenced code blocks are skipped: the links in them are examples being shown
     to the reader, not links the page is making.
     """
-    prefixed_folders = get_prefixed_folders(prefix=prefix, is_main=is_main)
-    if not prefixed_folders:
+    folders = get_prefixed_folders(prefix=prefix, is_main=is_main)
+    if not folders:
         return source
 
     def add_prefix(match: re.Match[str]) -> str:
         url = match.group(1)
-        for folder in prefixed_folders:
-            if url == f"/{folder}" or url.startswith(f"/{folder}/"):
-                return f"/{prefix}{url}"
-        return url
+        return f"/{prefix}{url}" if takes_prefix(url, folders) else url
 
     result = []
     in_fence = False
@@ -146,6 +172,11 @@ def get_prefixed_folders(*, prefix: str, is_main: bool) -> tuple[str, ...]:
     return ("docs", "assets", "search") if is_main else ("docs", "search")
 
 
+def takes_prefix(url: str, folders: tuple[str, ...]) -> bool:
+    """Whether a root-relative URL points inside one of the prefixed folders."""
+    return any(url == f"/{folder}" or url.startswith(f"/{folder}/") for folder in folders)
+
+
 def resolve_url(
     url: str,
     *,
@@ -159,12 +190,9 @@ def resolve_url(
         url = posixpath.normpath(f"{page_url.rstrip('/')}/{url}")
         if not url.startswith("/"):
             url = f"/{url}"
-    elif prefixed_folders and not url.startswith(f"/{prefix}/"):
-        # Markdown sources reference unprefixed paths; mirror `_add_prefix_to_urls`
-        for folder in prefixed_folders:
-            if url == f"/{folder}" or url.startswith(f"/{folder}/"):
-                url = f"/{prefix}{url}"
-                break
+    elif not url.startswith(f"/{prefix}/") and takes_prefix(url, prefixed_folders):
+        # Markdown sources reference unprefixed paths; mirror `add_prefix_to_html`
+        url = f"/{prefix}{url}"
 
     # Ensure a trailing slash for page-like URLs (those without an extension)
     if "." not in url.split("/")[-1] and not url.endswith("/"):

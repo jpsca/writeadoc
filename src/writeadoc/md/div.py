@@ -17,9 +17,8 @@ class Container(DirectivePlugin):
         self, block: "BlockParser", m: re.Match[str], state: "BlockState"
     ) -> dict[str, t.Any]:
         attrs = dict(self.parse_options(m))
-        attrs.setdefault("class", "")
         title = self.parse_title(m)
-        attrs["class"] += f"{title} {attrs['class']}".strip()
+        attrs["class"] = f"{title} {attrs.get('class', '')}".strip()
         content = self.parse_content(m)
         return {
             "type": "div",

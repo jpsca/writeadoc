@@ -1,5 +1,6 @@
 import typing as t
-from collections.abc import MutableMapping
+from collections.abc import Callable, MutableMapping
+from textwrap import dedent
 
 import mistune
 from mistune.directives import Include, TableOfContents
@@ -61,3 +62,9 @@ def render_markdown(source: str, **kwargs: t.Any) -> tuple[str, MutableMapping]:
     state.env.update(kwargs)
     html, state = md.parse(source, state=state)
     return str(html), state.env
+
+
+def markdown_tag(*, caller: Callable[[], str], template: t.Any) -> str:
+    """The `{% markdown %}` tag of the views: renders its body as markdown."""
+    html, _ = render_markdown(dedent(caller().strip("\n")))
+    return html

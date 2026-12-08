@@ -1,21 +1,19 @@
+"""Turning the `pages` given to `Docs` into the navigation and the list of pages."""
+
 import typing as t
 from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 from uuid import uuid4
 
 from markupsafe import Markup
 
-from . import search
 from .autodoc import render_autodoc
 from .components import render_components
 from .frontmatter import extract_metadata
 from .md import render_markdown
-from .types import (
-    NavItem,
-    PageData,
-    PageRef,
-    TMetadata,
-)
+from .search import extract_search_data
+from .types import NavItem, PageData, PageRef, TMetadata
 from .utils import logger
 
 
@@ -23,109 +21,59 @@ if t.TYPE_CHECKING:
     from .main import Docs
 
 
+@dataclass(frozen=True)
+class Section:
+    """The section of the navigation a page is being added to."""
+
+    title: str = ""
+    url: str = ""
+    # IDs of the navigation items containing the section, and its own
+    parents: tuple[str, ...] = ()
+
+
 class PagesProcessor:
     docs: "Docs"
-    nav_items: list[NavItem]
     pages: list[PageData]
 
     def __init__(self, docs: "Docs"):
-        """Pages processor"""
         self.docs = docs
         self.pages = []
 
-    def run(self, user_pages: Sequence[str | dict[str, t.Any]]) -> tuple[list[NavItem], list[PageData]]:
-        """Recursively process the given pages list and returns navigation and flat page list.
+    def run(
+        self, user_pages: Sequence[str | dict[str, t.Any]]
+    ) -> tuple[list[NavItem], list[PageData]]:
+        """Process the pages structure into a navigation tree and a flat list of pages.
 
-        Input:
+        An entry is either the path of a markdown file or a section: a dict with
+        a `title`, its own `pages` and, optionally, an `icon`, an `id`, whether
+        it starts `closed`, and the `path` of a page for the section itself.
 
         ```python
-        pages= [
+        pages = [
             "intro.md",
             {
                 "title": "Getting Started",
                 "icon": "icons/rocket.svg",
                 "pages": [
                     "start/installation.md",
-                    "start/usage.md",
                     {
-                        "title": "Migrating from MkDocs",
                         "path": "start/migrating.md",
-                        "pages": [
-                            "start/migrating/configuration.md",
-                            "start/migrating/themes.md",
-                        ],
+                        "pages": ["start/migrating/themes.md"],
                     },
-                ]
+                ],
             },
         ]
         ```
 
-        Output:
+        The navigation mirrors that structure, with a `NavItem` for each entry.
+        The list has every page in reading order, starting with the home page:
 
         ```python
-        # nav (actually a list of NavItem objects, not dicts)
         [
-            {
-                "id": "intro",
-                "title": "Introduction",
-                "url": "/docs/intro/",
-                "icon": "",
-                "pages": []
-            },
-            {
-                "id": "65139efb38a24794b11c253e3aa72fc2",
-                "title": "Getting Started",
-                "icon": "icons/rocket.svg",
-                "pages": [
-                    {
-                        "id": "start-installation",
-                        "title": "Installation",
-                        "url": "/docs/start/installation/",
-                        "icon": "",
-                        "pages": []
-                    },
-                    {
-                        "id": "start-usage",
-                        "title": "Usage",
-                        "url": "/docs/start/usage/",
-                        "icon": "",
-                        "pages": []
-                    },
-                {
-                    "id": "6513943434324794b11c253e3aa72fa3",
-                    "title": "Migrating from MkDocs",
-                    "url": "/docs/start/migrating/",
-                    "icon": "",
-                    "pages": [
-                        {
-                            "id": "start-migrating-configuration",
-                            "title": "Configuration",
-                            "url": "/docs/start/migrating/configuration/",
-                            "icon": "icons/cog.svg",
-                            "pages": []
-                        },
-                        {
-                            "id": "start-migrating-themes",
-                            "title": "Themes",
-                            "url": "/docs/start/migrating/themes/",
-                            "icon": "icons/themes.svg",
-                            "pages": []
-                        },
-                    ]
-                },
-                ]
-            },
-        ]
-        ```
-
-        ```python
-        # pages
-        [
+            <Page />,
             <Page /docs/intro/>,
             <Page /docs/start/installation/>,
-            <Page /docs/start/usage/>,
             <Page /docs/start/migrating/>,
-            <Page /docs/start/migrating/configuration/>,
             <Page /docs/start/migrating/themes/>,
         ]
         ```
@@ -137,9 +85,10 @@ class PagesProcessor:
         if index_page:
             self.pages.append(index_page)
 
-        nav = self.process_items(user_pages)
+        nav = self.process_items(user_pages, Section())
         self.set_prev_next()
-        self.set_search_data()
+        for page in self.pages:
+            page.search_data = extract_search_data(page)
         return nav, self.pages
 
     def process_index_page(self) -> PageData | None:
@@ -151,106 +100,49 @@ class PagesProcessor:
             return None
 
         url = self.docs.build_target.base_url
+        defaults = {"id": "index", "title": self.docs.site.name}
 
         md_index = self.docs.content_dir / "index.md"
         if md_index.exists():
-            source, meta = self.read_file(md_index)
-            html, state = render_markdown(
-                source.strip(),
-                meta=meta,
-                __file__=str(md_index)
-            )
-            meta.setdefault("id", "index")
-            meta.setdefault("title", self.docs.site.name)
-            meta.setdefault("view", "theme/index.jx")
-
-            jx_source = render_components(html, meta)
-            component = "pages/index.jx"
-            (self.docs.pages_dir / component).write_text(jx_source)
-
-            return PageData(
+            return self.build_page(
+                md_index,
                 url=url,
-                meta=meta,
-                source=source,
-                content=Markup(html),
-                filepath=md_index,
-                component=component,
-                toc=state.get("toc_items", []),
+                component="pages/index.jx",
+                defaults={**defaults, "view": "theme/index.jx"},
             )
 
-        # Just render the template page
-        return PageData(
-            url=url,
-            meta={
-                "id": "index",
-                "title": self.docs.site.name,
-            },
-            component="theme/index.jx"
-        )
+        # Just render the view
+        return PageData(url=url, meta=defaults, component="theme/index.jx")
 
     def process_items(
         self,
         user_pages: Sequence[str | dict[str, t.Any]],
-        section_title: str = "",
-        section_url: str = "",
-        parents: tuple[str, ...] = (),
+        section: Section,
     ) -> list[NavItem]:
         items = []
-
         for user_page in user_pages:
-            # Page
             if isinstance(user_page, str):
-                item = self.process_page(
-                    user_page,
-                    section_title=section_title,
-                    section_url=section_url,
-                    parents=parents,
-                )
-                items.append(item)
-
-            # Section
+                items.append(self.process_page(user_page, section))
             elif isinstance(user_page, dict):
-                item = self.process_section(
-                    user_page,
-                    section_title=section_title,
-                    section_url=section_url,
-                    parents=parents,
-                )
-                items.append(item)
-
+                items.append(self.process_section(user_page, section))
             else:
                 raise ValueError(f"Invalid page entry: {user_page}")
-
         return items
 
-    def process_section(
-        self,
-        user_page: dict[str, t.Any],
-        section_title: str = "",
-        section_url: str = "",
-        parents: tuple[str, ...] = (),
-    ) -> NavItem:
+    def process_section(self, user_page: dict[str, t.Any], parent: Section) -> NavItem:
         user_pages = user_page.get("pages", [])
-
         if not isinstance(user_pages, list) or not user_pages:
             raise ValueError(f"Section entry has invalid or empty 'pages': {user_page}")
 
         title = user_page.get("title")
         icon = user_page.get("icon") or ""
-        closed = bool(user_page.get("closed", False))
         url = ""
-
         id = user_page.get("id") or f"s-{uuid4().hex}"
-        parents = parents + (id,)
+        parents = (*parent.parents, id)
 
         sec_path = user_page.get("path")
         if sec_path:
-            item = self.process_page(
-                sec_path,
-                section_title=section_title,
-                section_url=section_url,
-                parents=parents,
-            )
+            item = self.process_page(sec_path, replace(parent, parents=parents))
             title = title or item.title
             icon = icon or item.icon
             url = item.url
@@ -258,106 +150,77 @@ class PagesProcessor:
         if not title:
             raise ValueError(f"Section entry is missing 'title': {user_page}")
 
-        pages = self.process_items(
-            user_pages,
-            section_title=title,
-            section_url=url,
-            parents=parents,
+        return NavItem(
+            title=title,
+            id=id,
+            url=url,
+            icon=icon,
+            pages=self.process_items(user_pages, Section(title, url, parents)),
+            closed=bool(user_page.get("closed", False)),
         )
-        return NavItem(title=title, id=id, url=url, icon=icon, pages=pages, closed=closed)
 
-    def process_page(
-        self,
-        filename: str,
-        section_title: str = "",
-        section_url: str = "",
-        parents: tuple[str, ...] = (),
-    ) -> NavItem:
+    def process_page(self, filename: str, section: Section) -> NavItem:
         relpath = Path(filename).with_suffix("").as_posix().strip("/")
-        url = f"/docs/{relpath}/"
-        if self.docs.build_target.prefix:
-            url = f"/{self.docs.build_target.prefix}{url}"
+        page = self.build_page(
+            self.docs.content_dir / filename,
+            url=f"{self.docs.build_target.base_url}docs/{relpath}/",
+            component=f"pages/{relpath}.jx",
+            section=section,
+        )
+        self.pages.append(page)
+        return NavItem(title=page.title, id=page.id, url=page.url, icon=page.icon)
 
-        filepath = self.docs.content_dir / filename
+    def build_page(
+        self,
+        filepath: Path,
+        *,
+        url: str,
+        component: str,
+        section: Section | None = None,
+        defaults: TMetadata | None = None,
+    ) -> PageData:
+        """Turn a markdown file into a page, and into the component that renders it."""
+        section = section or Section()
         source, meta = self.read_file(filepath)
+        for key, value in (defaults or {}).items():
+            meta.setdefault(key, value)
 
-        def _render(**globals: t.Any) -> str:
-            return self.docs.catalog.render("theme/autodoc.md.jx", **globals)
-
-        source = render_autodoc(source.strip(), render=_render)
+        source = render_autodoc(source, render=self.render_autodoc)
         try:
-            html, state = render_markdown(
-                source.strip(),
-                meta=meta,
-                __file__=str(filepath)
-            )
+            html, state = render_markdown(source, meta=meta, __file__=str(filepath))
         except Exception as err:
             raise RuntimeError(f"Error processing {filepath}") from err
 
-        jx_source = render_components(html, meta)
-        component = str(f"pages/{relpath}.jx")
-        (self.docs.pages_dir / component).write_text(jx_source)
+        outpath = self.docs.pages_dir / component
+        outpath.parent.mkdir(parents=True, exist_ok=True)
+        outpath.write_text(render_components(html, meta), encoding="utf-8")
 
-        page = PageData(
+        return PageData(
             url=url,
-            section_title=section_title,
-            section_url=section_url,
+            section_title=section.title,
+            section_url=section.url,
             meta=meta,
             source=source,
             content=Markup(html),
             filepath=filepath,
             component=component,
             toc=state.get("toc_items", []),
-            parents=parents,
+            parents=section.parents,
         )
-        self.pages.append(page)
 
-        return NavItem(
-            title=page.title,
-            id=page.id,
-            url=page.url,
-            icon=page.icon,
-        )
+    def render_autodoc(self, **globals: t.Any) -> str:
+        return self.docs.catalog.render("theme/autodoc.md.jx", **globals)
 
     def read_file(self, filepath: Path) -> tuple[str, TMetadata]:
         if not filepath.exists():
             raise FileNotFoundError(f"File {filepath} does not exist.")
 
         logger.debug("Processing page: %s", filepath.relative_to(self.docs.content_dir))
-        source = filepath.read_text(encoding="utf-8")
-        source, meta = extract_metadata(source)
-        return source, meta
+        return extract_metadata(filepath.read_text(encoding="utf-8"))
 
     def set_prev_next(self) -> None:
-        """Set the previous and next references for each page in the
-        given list of pages. This modifies the pages in place.
-        """
-        last_index_with_next = len(self.pages) - 1
-
+        """Link each page to the previous and the next one, in reading order."""
+        refs = [PageRef.from_page(page) for page in self.pages]
         for i, page in enumerate(self.pages):
-            if i > 0:
-                prev_page = self.pages[i - 1]
-                page.prev = PageRef(
-                    id=prev_page.id,
-                    title=prev_page.title,
-                    url=prev_page.url,
-                    section=prev_page.section_title,
-                )
-            else:
-                page.prev = None
-
-            if i < last_index_with_next:
-                next_page = self.pages[i + 1]
-                page.next = PageRef(
-                    id=next_page.id,
-                    title=next_page.title,
-                    url=next_page.url,
-                    section=next_page.section_title,
-                )
-            else:
-                page.next = None
-
-    def set_search_data(self) -> None:
-        """Set the search data for each page."""
-        for page in self.pages:
-            page.search_data = search.extract_search_data(page)
+            page.prev = refs[i - 1] if i > 0 else None
+            page.next = refs[i + 1] if i + 1 < len(refs) else None

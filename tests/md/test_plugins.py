@@ -228,6 +228,33 @@ This is *inside* a container.
 <p>This is <em>inside</em> a container.</p>
 </div>
 """),
+
+    (  # container with a class option
+    """
+::: div grid
+:class: wide
+
+Hi
+:::
+""",
+    """<div class="grid wide">
+<p>Hi</p>
+</div>
+"""),
+
+    (  # admonition with a class option
+    """
+::: note
+:class: wide
+
+Hi
+:::
+""",
+    """<section class="admonition note wide">
+<p class="admonition-title">Note</p>
+<p>Hi</p>
+</section>
+"""),
 ]
 
 

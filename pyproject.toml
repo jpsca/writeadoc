@@ -14,7 +14,7 @@ requires-python = ">=3.14"
 dependencies = [
     "docstring-parser>=0.17.0",
     "hecto>=2.0.1",
-    "jx>=1.0.0.dev0",
+    "jx>=1.0.0",
     "mistune>=3.2.0",
     "pygments>=2.19.2",
     "strictyaml>=1.7.3",
@@ -104,7 +104,7 @@ commands =
 [tool.ruff]
 line-length = 90
 indent-width = 4
-target-version = "py312"
+target-version = "py314"
 exclude = [
   ".*",
   "_build",

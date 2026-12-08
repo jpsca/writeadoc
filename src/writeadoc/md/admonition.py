@@ -27,8 +27,7 @@ class Admonition(DirectivePlugin):
     ) -> dict[str, t.Any]:
         name = self.parse_type(m)
         attrs = dict(self.parse_options(m))
-        attrs.setdefault("class", "")
-        attrs["class"] += f"admonition {name} {attrs['class']}".strip()
+        attrs["class"] = f"admonition {name} {attrs.get('class', '')}".strip()
 
         title = self.parse_title(m)
         if not title:

@@ -84,8 +84,8 @@ def dict_to_yaml(data: dict, indent: int = 0) -> str:
     lines = []
     spaces = " " * indent
 
-    if not data and isinstance(data, dict):
-        return "{}" if indent == 0 else "{}"
+    if not data:
+        return "{}"
 
     for key, value in data.items():
         if isinstance(value, dict):
@@ -115,15 +115,10 @@ def _format_yaml_value(value) -> str:
     """Format a Python value as a YAML value."""
     if value is None:
         return "null"
-    elif isinstance(value, bool):
+    if isinstance(value, bool):
         return "true" if value else "false"
-    elif isinstance(value, (int, float)):
-        return str(value)
-    elif isinstance(value, str):
-        if any(char in value for char in ":#{}[],'\"\\"):
-            # Quote strings with special characters
-            # Escape any existing double quotes
-            escaped = value.replace('"', '\\"')
-            return f'"{escaped}"'
-        return value
+    if isinstance(value, str) and any(char in value for char in ":#{}[],'\"\\"):
+        # Quote strings with special characters
+        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+        return f'"{escaped}"'
     return str(value)

@@ -1,5 +1,5 @@
-{# import "./layout.jx" as Layout #}
-{# import "./footer.jx" as Footer #}
+{# import "theme/layout.jx" as Layout #}
+{# import "theme/footer.jx" as Footer #}
 
 <Layout>
   <div class="headline">

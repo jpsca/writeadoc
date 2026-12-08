@@ -1,6 +1,6 @@
 """Unit tests for the tag scanning behind `render_components`.
 
-The end-to-end behavior is covered by `test_mdjx.py`, which builds real projects.
+The end-to-end behavior is covered by the build tests.
 These cover the scanning edge cases that are awkward to reach from a markdown
 file: quoted `>`, tags nested inside a tag of the same name, and self-closing
 tags.
@@ -98,24 +98,45 @@ class TestProtectFillTags:
 
 
 class TestRenderComponents:
+    """`render_components` returns the source of a Jx component wrapping the page."""
 
     @pytest.fixture
-    def render_string(self):
-        return jx.Catalog().render_string
+    def render(self, tmp_path):
+        (tmp_path / "theme").mkdir()
+        (tmp_path / "theme" / "page.jx").write_text("{{ content }}")
+        catalog = jx.Catalog(tmp_path)
 
-    def test_literal_braces_are_not_interpreted_as_jinja(self, render_string):
+        def render(html: str) -> str:
+            (tmp_path / "page.jx").write_text(render_components(html, {}))
+            return str(catalog.render("page.jx"))
+
+        return render
+
+    def test_literal_braces_are_not_interpreted_as_jinja(self, render):
         html = "<pre>body { color: red }</pre>\n<p>{{ not_a_variable }}</p>"
 
-        result = render_components(html, {}, render_string=render_string)
+        assert render(html).strip() == html
 
-        assert result.strip() == html
-
-    def test_braces_survive_even_when_they_look_like_a_statement(self, render_string):
+    def test_braces_survive_even_when_they_look_like_a_statement(self, render):
         html = "<pre>{% if x %}</pre>"
 
-        result = render_components(html, {}, render_string=render_string)
+        assert render(html).strip() == html
 
-        assert result.strip() == html
+    def test_the_page_is_wrapped_in_the_view_from_the_metadata(self):
+        source = render_components("<p>Hi</p>", {"view": "theme/custom.jx"})
+
+        assert '{# import "theme/custom.jx" as PageLayout #}' in source
+        assert "<PageLayout>\n<p>Hi</p>\n</PageLayout>" in source
+
+
+    def test_the_layout_import_stays_out_of_the_metadata(self):
+        """The metadata is published as the front matter of the page."""
+        meta = {"imports": {"Card": "card.jx"}}
+
+        source = render_components("<Card />", meta)
+
+        assert '{# import "card.jx" as Card #}' in source
+        assert meta == {"imports": {"Card": "card.jx"}}
 
 
 class TestUnterminatedTags:

@@ -280,7 +280,7 @@ class TestValidateLinks:
 
 class TestValidateLinksWithPrefix:
     """Markdown sources reference unprefixed paths, so a prefixed site has to
-    apply the prefix before looking the URL up, mirroring `_add_prefix_to_urls`.
+    apply the prefix before looking the URL up, mirroring `add_prefix_to_html`.
     """
 
     def test_page_link_gets_the_prefix(self, project):
@@ -334,7 +334,7 @@ class TestValidateLinksWithPrefix:
     def test_prefixed_folders(self, prefix, is_main, expected):
         """Variants share the main site's assets folder, so they don't prefix it.
 
-        This only affects `_add_prefix_to_urls`: `validate_links` looks assets up
+        This only affects `add_prefix_to_html`: `validate_links` looks assets up
         in their source folder either way, so the distinction is invisible here.
         """
         assert get_prefixed_folders(prefix=prefix, is_main=is_main) == expected

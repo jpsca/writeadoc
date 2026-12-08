@@ -228,6 +228,14 @@ def test_get_signature_simple():
     assert sig == "simple(x)"
 
 
+def test_get_signature_with_varargs_has_no_extra_separator():
+    """`*args` already separates the keyword-only parameters."""
+
+    def func(a, /, b, *args, kw, **kwargs): ...
+
+    assert get_signature("func", func, max_width=99) == "func(a, /, b, *args, kw, **kwargs)"
+
+
 def test_get_signature_complex():
     sig = get_signature("complex", sample_function, max_width=1)
     print(sig)

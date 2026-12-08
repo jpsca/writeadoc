@@ -3,11 +3,15 @@ import typing as t
 import mistune
 from mistune.util import escape, striptags
 
-from .highlight import HighlightMixin
+from .highlight import block_code
 from .utils import render_attrs
 
 
-class HTMLRenderer(HighlightMixin, mistune.HTMLRenderer):
+class HTMLRenderer(mistune.HTMLRenderer):
+    """The mistune renderer, with highlighted code and attributes on the tags."""
+
+    def block_code(self, code: str, info: str | None = None) -> str:
+        return block_code(code, info)
 
     def emphasis(self, text: str, **attrs: t.Any) -> str:
         return f"<em{render_attrs(attrs)}>{text}</em>"

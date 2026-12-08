@@ -1,7 +1,7 @@
-{# import "./toc.jx" as Toc #}
-{# import "./color_scheme.jx" as ColorScheme #}
-{# import "./version_selector.jx" as VersionSelector #}
-{# import "./language_selector.jx" as LanguageSelector #}
+{# import "theme/toc.jx" as Toc #}
+{# import "theme/color_scheme.jx" as ColorScheme #}
+{# import "theme/version_selector.jx" as VersionSelector #}
+{# import "theme/language_selector.jx" as LanguageSelector #}
 
 <aside class="sidebar" id="sidebar-popover" popover="auto">
 	<div data-preserve-scroll>

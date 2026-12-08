@@ -1,4 +1,4 @@
-{# import "./autodoc.md.jx" as Autodoc #}
+{# import "theme/autodoc.md.jx" as Autodoc #}
 {# def ds, level=2 #}
 
 {%- if ds.symbol or ds.name %}

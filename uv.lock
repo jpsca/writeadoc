@@ -206,18 +206,18 @@ wheels = [
 
 [[package]]
 name = "jx"
-version = "1.0.0.dev0"
+version = "1.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "markupsafe" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b5/a8/cfcb4307ce12086f47c64240607ee8d900a5918f36b8793dc039b9d863ee/jx-1.0.0.dev0.tar.gz", hash = "sha256:882d75f0491cb41a598b290bb605868abbabb42c8a0b2eb050db17c4049b3097", size = 98695, upload-time = "2026-12-04T00:08:54.766Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6e/f5/af543423443e746da8c44c604a45fabfbd957a12741dd7e69bcdd9e6be65/jx-1.0.0.tar.gz", hash = "sha256:9b33dfe2d6ef4317d00b0e98d182fe3b959198e94c22f99471a7114a76dea6ef", size = 98718, upload-time = "2026-12-04T15:50:31.662Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d8/8b/51b7e39bc618d43e4fade1d4a4c7f95d6b7648c858fcf85709694a0d8a37/jx-1.0.0.dev0-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:258c8e3dbf5843f2f79183403a0aff9a6c0c9f48cff3e014e3ff7d0dd0d50836", size = 329498, upload-time = "2026-12-04T00:08:49.032Z" },
-    { url = "https://files.pythonhosted.org/packages/5d/26/6e0ec095258218b71c0eb40d69d0afd5d642928dacfabfa1bd399061b620/jx-1.0.0.dev0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:8718658364e3af11d8980d7efcb4ba2866fe83a2a3edf18a1682ca533721dd97", size = 316177, upload-time = "2026-12-04T00:08:50.267Z" },
-    { url = "https://files.pythonhosted.org/packages/0a/79/31fc9ca8406395254321dde1b76a1e634360065588dc6ce3dabb8f71f340/jx-1.0.0.dev0-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:98a6a99a3d237cc0659a2ae12b876b6783773a00943513ac3a855f7d8125995f", size = 248910, upload-time = "2026-12-04T00:08:51.235Z" },
-    { url = "https://files.pythonhosted.org/packages/f3/ab/68b499d03930844d2fe926a3fe6267aec8315e5e01e10716affce06423f9/jx-1.0.0.dev0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:11b4718b39af8578445ad6c47b48c817635546aaaad6b30812cf32ab120afa37", size = 254458, upload-time = "2026-12-04T00:08:52.531Z" },
-    { url = "https://files.pythonhosted.org/packages/60/19/6d77a302c05fdf4882aeacbc621325a745725ca5ced7205c8ff1a46539db/jx-1.0.0.dev0-py3-none-win_amd64.whl", hash = "sha256:fb41fc3a227623df27c07653e1ce195a641765bd2424865321f150317f33aa71", size = 275780, upload-time = "2026-12-04T00:08:53.571Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/af/47862b2749a05c5191c3e0f5117905c7e9762eaa32ebd197598e0a748d1e/jx-1.0.0-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:397ad32b24c4150e1c3d55a23262191e47f5686df8cb575b75e17905441836e2", size = 329499, upload-time = "2026-12-04T15:50:26.572Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/79/b76b6e0da5b94d8033889116adb8ca9bd333b93c6d0365e8ca8a8fe2aedf/jx-1.0.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:4617db6274b057d5d6d08b96ac091cc063dc19c76e3f598699d0e493cc8b5bfb", size = 316188, upload-time = "2026-12-04T15:50:27.7Z" },
+    { url = "https://files.pythonhosted.org/packages/74/43/16821234fe881091e562c1076aec9119b197a29c80ecc9d025b33d63e0cb/jx-1.0.0-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:c6aa63f8bb96d56687b79d83d70e333ca4a65ec6cbc7ce7b319cdd31466bd55a", size = 248913, upload-time = "2026-12-04T15:50:28.888Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/1c/1676cedb96912ddb2d27d00649678df248a936e0686fe4fe18728eb2ab79/jx-1.0.0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:9d1193c94f0c0e9bba3119b814b8a091e5df83fb8955d4aac847141be5fae120", size = 254457, upload-time = "2026-12-04T15:50:29.916Z" },
+    { url = "https://files.pythonhosted.org/packages/c9/7a/3d4808b580346194951a9be50de13fccab73a9d2e8d0fb01e41922b9ddeb/jx-1.0.0-py3-none-win_amd64.whl", hash = "sha256:3b840e5645bc747bb7049117adac7baf1f90ca3843abf336b9bf8ce7439af7ab", size = 275783, upload-time = "2026-12-04T15:50:30.868Z" },
 ]
 
 [[package]]
@@ -684,7 +684,7 @@ test = [
 requires-dist = [
     { name = "docstring-parser", specifier = ">=0.17.0" },
     { name = "hecto", specifier = ">=2.0.1" },
-    { name = "jx", specifier = ">=1.0.0.dev0" },
+    { name = "jx", specifier = ">=1.0.0" },
     { name = "mistune", specifier = ">=3.2.0" },
     { name = "pygments", specifier = ">=2.19.2" },
     { name = "strictyaml", specifier = ">=1.7.3" },

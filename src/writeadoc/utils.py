@@ -1,11 +1,7 @@
 """Odds and ends: the package logger and the progress messages."""
 
-import json
 import logging
 import random
-from textwrap import dedent
-
-from .md import render_markdown
 
 
 logger = logging.getLogger("writeadoc")
@@ -76,19 +72,3 @@ RANDOM_MESSAGES = [
 
 def get_random_messages(num: int = 3) -> list[str]:
     return random.sample(RANDOM_MESSAGES, min(num, len(RANDOM_MESSAGES)))
-
-
-def importmap_json(importmap: dict, *, prefix: str = "/assets/") -> str:
-    imports = {}
-    for key, value in importmap.items():
-        if value.startswith(("http", "/")):
-            imports[key] = value
-        else:
-            imports[key] = f"{prefix}{value}"
-    return json.dumps({"imports": imports})
-
-
-def markdown_tag(*, caller, template):
-    source = dedent(caller().strip("\n"))
-    html, _ = render_markdown(source)
-    return html

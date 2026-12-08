@@ -1,6 +1,5 @@
 import re
 import typing as t
-import unicodedata
 
 from mistune.core import BlockState
 from mistune.util import striptags
@@ -13,17 +12,13 @@ if t.TYPE_CHECKING:
 RX_ATTRS_IN_HEADER = re.compile(r"(?<!/)\{([^\n\r}]*)\}")
 
 
-def slugify(value: str, separator: str = "-", unicode: bool = True) -> str:
+def slugify(value: str, separator: str = "-") -> str:
     """Slugify a string, to make it URL friendly."""
-    if not unicode:
-        # Replace Extended Latin characters with ASCII, i.e. `žlutý` => `zluty`
-        value = unicodedata.normalize("NFKD", value)
-        value = value.encode("ascii", "ignore").decode("ascii")
     value = re.sub(r"[^\w\s-]", "", value).strip().lower()
-    return re.sub(r"[{}\s]+".format(separator), separator, value)
+    return re.sub(rf"[{separator}\s]+", separator, value)
 
 
-def heading_id(token: dict[str, t.Any], index: int) -> str:
+def heading_id(token: dict[str, t.Any]) -> str:
     if "id" in token.get("attrs", {}):
         return token["attrs"]["id"]
     value = RX_ATTRS_IN_HEADER.sub("", token["text"]).strip()
@@ -48,27 +43,24 @@ def add_toc_hook(
     """
 
     def toc_hook(md: "Markdown", state: "BlockState") -> None:
-        headings = []
-        number_headers = state.env.get("meta", {}).get("number_headers", False)
-
-        for tok in state.tokens:
-            if tok["type"] == "heading":
-                level = tok["attrs"]["level"]
-                if min_level <= level <= max_level:
-                    headings.append(tok)
+        headings = [
+            tok
+            for tok in state.tokens
+            if tok["type"] == "heading"
+            and min_level <= tok["attrs"]["level"] <= max_level
+        ]
 
         # Compute ids from the original (un-numbered) heading text so anchors
         # stay stable regardless of numbering.
-        for i, tok in enumerate(headings):
-            tok["attrs"]["id"] = heading_id(tok, i)
+        for tok in headings:
+            tok["attrs"]["id"] = heading_id(tok)
 
-        if number_headers:
+        if state.env.get("meta", {}).get("number_headers", False):
             number_headings(state.tokens)
 
-        toc_items = [normalize_toc_item(md, tok, parent=state) for tok in headings]
-
-        # save items into state
-        state.env["toc_items"] = toc_items
+        state.env["toc_items"] = [
+            normalize_toc_item(md, tok, parent=state) for tok in headings
+        ]
 
     md.before_render_hooks.append(toc_hook)
 

@@ -15,21 +15,9 @@ class CustomHtmlFormatter(HtmlFormatter):
     RE_SPAN_NUMS = re.compile(
         r'(<span[^>]*?)(class="[^"]*\blinenos?\b[^"]*)"([^>]*)>([^<]+)(</span>)'
     )
-    # Capture `<pre>` that is not followed by `<span></span>`
-    RE_TABLE_NUMS = re.compile(r"(<pre[^>]*>)(?!<span></span>)")
-
-    def __init__(self, **options):
-        HtmlFormatter.__init__(self, **options)
-
     def _format_custom_line(self, m):
         """Format the custom line number."""
-        return (
-            m.group(1)
-            + 'data-linenos="'
-            + m.group(4)
-            + '">'
-            + m.group(5)
-        )
+        return f'{m.group(1)}data-linenos="{m.group(4)}">{m.group(5)}'
 
     def _wrap_customlinenums(self, inner):
         """
@@ -50,7 +38,7 @@ class CustomHtmlFormatter(HtmlFormatter):
         """Wrap the source code."""
         if self.linenos == 2:  # "inline"
             source = self._wrap_customlinenums(source)
-        return HtmlFormatter.wrap(self, source)
+        return super().wrap(source)
 
 
 def block_code(
@@ -78,48 +66,35 @@ def block_code(
 
 
 def parse_attrs(attrs_str: str) -> dict[str, t.Any]:
-    attrs = {
-        "linenos": False,
-        "hl_lines": [],
-        "linenostart": 1,
-        "linenostep": 1,
-        "filename": "",
-    }
+    """Parse the attributes of a code block into options for the formatter.
 
-    # Surronding braces are optional
+    `title` is the file name to show, `linenums="start step"` turns on the
+    line numbers, and `hl_lines="1 3-5"` highlights lines.
+    """
+    # Surrounding braces are optional
     attrs_str = attrs_str.lstrip("{").rstrip("}").strip()
-    if not attrs_str:
-        return attrs
+    attrs: dict[str, t.Any] = dict(re.findall(r'(\w+)="([^"]*)"', attrs_str))
 
-    attrs_dict = dict(re.findall(r'(?P<key>\w+)="(?P<value>[^"]*)"', attrs_str))
-    attrs = attrs_dict.copy()
+    if "title" in attrs:
+        attrs["filename"] = attrs["title"]
 
-    if "title" in attrs_dict:
-        attrs["filename"] = attrs_dict["title"]
-
-    if "linenums" in attrs_dict:
+    if "linenums" in attrs:
         attrs["linenos"] = "inline"
-        start, *step = attrs_dict["linenums"].split()
+        start, *step = attrs["linenums"].split()
         if start.isdigit():
             attrs["linenostart"] = int(start)
         if step and step[0].isdigit():
             attrs["linenostep"] = int(step[0])
 
-    if "hl_lines" in attrs_dict:
-        attrs["hl_lines"] = []
-        for val in attrs_dict["hl_lines"].split():
+    if "hl_lines" in attrs:
+        hl_lines = []
+        for val in attrs["hl_lines"].split():
             if "-" in val:
                 start, end = val.split("-", 1)
                 if start.isdigit() and end.isdigit():
-                    attrs["hl_lines"].extend(
-                        range(int(start), int(end) + 1)
-                    )
+                    hl_lines.extend(range(int(start), int(end) + 1))
             elif val.isdigit():
-                attrs["hl_lines"].append(int(val))
+                hl_lines.append(int(val))
+        attrs["hl_lines"] = hl_lines
 
     return attrs
-
-
-class HighlightMixin(object):
-    def block_code(self, code, info=None):
-        return block_code(code, info or "")

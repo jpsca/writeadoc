@@ -1,1 +1,1 @@
-from .render import render_markdown  # noqa
+from .render import markdown_tag, render_markdown  # noqa

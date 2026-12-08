@@ -1,21 +1,22 @@
-"""Rendering of the Jx components embedded in the HTML produced from markdown.
+"""Turning the HTML produced from markdown into a Jx component.
 
 This is the second half of a feature whose first half lives in `md/mdjx.py`.
 That one is a mistune plugin: it keeps tags that start with an uppercase letter
 (`<Card>…</Card>`) as raw block HTML, so markdown never rewrites what is inside
-them. This module takes that HTML and hands it to Jx to render.
+them. This module wraps that HTML into the source of a component, which Jx
+compiles and renders with the layout of the page around it.
 
 Braces are what makes it awkward. Markdown output routinely contains literal
 `{` and `}` that Jinja must not interpret, in code blocks or CSS snippets, so
-every brace is swapped for a sentinel character before rendering and swapped
-back afterwards. The exception is the `{% fill %}` tags written inside a
-component's body: those are real Jinja and have to survive the swap, so they are
-pulled out first and put back once the braces are neutralized.
+every brace is wrapped in a `{% raw %}` block. The exception is the
+`{% fill %}` tags written inside a component's body: those are real Jinja and
+have to survive the swap, so they are pulled out first and put back once the
+braces are neutralized.
 """
 
 import re
 
-from writeadoc.types import TMetadata
+from .types import TMetadata
 
 
 __all__ = ("render_components",)
@@ -34,23 +35,23 @@ FILL_CLOSE = "\u0005"
 
 
 def render_components(html: str, meta: TMetadata) -> str:
-    """Render the components used in a page, leaving literal braces alone.
+    """Turn the HTML of a page into a Jx component, leaving literal braces alone.
 
     Arguments:
         html: The HTML produced from the markdown source.
-        meta: The page metadata
+        meta: The page metadata. Its `imports` are the components the page
+            uses, and its `view` the layout that wraps it.
 
     Returns:
-        The HTML with every component rendered.
+        The source of a Jx component that renders the page.
 
     """
     imports = meta.get("imports", {})
     if not isinstance(imports, dict):
         raise ValueError("Invalid 'imports' in metadata, must be a dict")
 
-    # The layout view to use for rendering this page
-    view = meta.get("view", "theme/page.jx")  # The layout view to use for rendering this page
-    imports["PageLayout"] = view
+    # The layout view wraps the page. A copy, so it stays out of the metadata.
+    imports = {**imports, "PageLayout": meta.get("view", "theme/page.jx")}
 
     html, fill_tags = protect_fill_tags(html, imports)
 
@@ -59,11 +60,10 @@ def render_components(html: str, meta: TMetadata) -> str:
     for token, tag in fill_tags:
         html = html.replace(token, tag)
 
-    jx_header = list({
-        f'{{# import "{path}" as {name} #}}'
-        for name, path in imports.items()
-    })
-    return f"{'\n'.join(jx_header)}\n<PageLayout>\n{html}\n</PageLayout>"
+    jx_imports = "\n".join(
+        f'{{# import "{path}" as {name} #}}' for name, path in imports.items()
+    )
+    return f"{jx_imports}\n<PageLayout>\n{html}\n</PageLayout>"
 
 
 def protect_fill_tags(

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from importlib import import_module
 from textwrap import dedent
 
+from docstring_parser import Docstring as ParsedDocstring
 from docstring_parser import parse
 from docstring_parser.common import (
     DocstringDeprecated,
@@ -60,87 +61,64 @@ class Docstring:
     methods: list["Docstring"] = field(default_factory=list)
 
 
+class AutodocBlock(t.NamedTuple):
+    """A `::: api` block found in a markdown source."""
+
+    name: str
+    options: dict[str, t.Any]
+    start: int
+    end: int
+
+
 def render_autodoc(source: str, *, render: t.Callable) -> str:
-    blocks = find_autodocs_blocks(source)
-    for block in reversed(blocks):
-        level = int(block["options"].pop("level", 2))
-        ds = autodoc(block["name"], **block["options"])
-        frag = render(ds=ds, level=level)
-        frag = str(frag).strip()
-        start = block["start"]
-        end = block["end"]
-        source = f"{source[:start]}{frag}{source[end:]}"
+    """Replace each `::: api` block of a markdown source by its documentation."""
+    for block in reversed(find_autodocs_blocks(source)):
+        options = dict(block.options)
+        level = int(options.pop("level", 2))
+        ds = autodoc(block.name, **options)
+        frag = str(render(ds=ds, level=level)).strip()
+        source = f"{source[:block.start]}{frag}{source[block.end:]}"
 
     return source.strip()
 
 
-def find_autodocs_blocks(source: str) -> list[dict[str, t.Any]]:
-    # Find all ::: api ... blocks
-    api_blocks = list(RX_AUTODOC.finditer(source))
-
-    # Find all code fence regions
+def find_autodocs_blocks(source: str) -> list[AutodocBlock]:
+    """Find the `::: api` blocks that are not inside a fenced code block."""
     code_fences = [m.span() for m in RX_FENCED.finditer(source)]
 
-    def is_inside_code_fence(start, code_fences):
-        return any(
-            fence_start <= start < fence_end for fence_start, fence_end in code_fences
-        )
+    def is_inside_code_fence(pos: int) -> bool:
+        return any(start <= pos < end for start, end in code_fences)
 
     return [
-        {
-            "name": m.group("name").strip(),
-            "options": parse_options(m),
-            "start": m.start(),
-            "end": m.end(),
-        }
-        for m in api_blocks
-        if not is_inside_code_fence(m.start(), code_fences)
+        AutodocBlock(m.group("name").strip(), parse_options(m), m.start(), m.end())
+        for m in RX_AUTODOC.finditer(source)
+        if not is_inside_code_fence(m.start())
     ]
 
 
-def parse_options(m: re.Match[str]) -> dict[str, str]:
-    text = m.group("options")
-    if not text.strip():
-        return {}
-
-    options = []
-    for line in re.split(r"\n+", text):
+def parse_options(m: re.Match[str]) -> dict[str, t.Any]:
+    """Parse the `:key: value` lines of a block."""
+    options: dict[str, t.Any] = {}
+    for line in m.group("options").splitlines():
         line = line.strip()[1:]
         if not line:
             continue
 
-        i = line.find(":")
-        k = line[:i]
-        v = line[i + 1 :].strip()
+        key, _, value = line.partition(":")
+        value = value.strip()
+        if value.lower() in ("true", "false"):
+            options[key] = value.lower() == "true"
+        elif value.isdigit():
+            options[key] = int(value)
+        else:
+            options[key] = value
 
-        if v.lower() == "true":
-            v = True
-        elif v.lower() == "false":
-            v = False
-        elif v.isdigit():
-            v = int(v)
-        options.append((k, v))
-
-    return dict(options)
+    return options
 
 
-def autodoc(
-    name: str,
-    *,
-    show_members: bool = True,
-    show_name: bool = True,
-    include: tuple[str, ...] = (),
-    exclude: tuple[str, ...] = (),
-) -> Docstring:
-    obj = resolve_name(name)
-
-    return autodoc_obj(
-        obj,
-        show_members=show_members,
-        show_name=show_name,
-        include=include,
-        exclude=exclude,
-    )
+def autodoc(name: str, **options: t.Any) -> Docstring:
+    """Document the object a dotted path points to. See `autodoc_obj`."""
+    return autodoc_obj(resolve_name(name), **options)
 
 
 def resolve_name(name: str) -> t.Any:
@@ -195,21 +173,19 @@ def autodoc_obj(
     exclude: tuple[str, ...] = (),
 ) -> Docstring:
     if inspect.isclass(obj):
-        ds = autodoc_class(
+        return autodoc_class(
             obj,
             show_members=show_members,
             show_name=show_name,
             include=include,
             exclude=exclude,
         )
-    elif inspect.isfunction(obj) or inspect.ismethod(obj):
-        ds = autodoc_function(obj, show_name=show_name)
-    elif isinstance(obj, property):
+    if inspect.isfunction(obj) or inspect.ismethod(obj):
+        return autodoc_function(obj, show_name=show_name)
+    if isinstance(obj, property):
         name = getattr(obj.fget, "__name__", "")
-        ds = autodoc_property(name, obj, show_name=show_name)
-    else:
-        ds = Docstring()
-    return ds
+        return autodoc_property(name, obj, show_name=show_name)
+    return Docstring()
 
 
 def autodoc_class(
@@ -225,14 +201,8 @@ def autodoc_class(
     obj_name = obj.__name__
     ds = parse(obj.__doc__ or init.__doc__ or "")
 
-    description = (ds.description or "").strip()
-    short_description, long_description = split_description(description)
-
     params = []
     attrs = []
-    properties = []
-    methods = []
-
     for param in ds.params:
         doc = autodoc_attr(param)
         if param.args[0] == "param":
@@ -240,50 +210,33 @@ def autodoc_class(
         elif param.args[0] == "attribute":
             attrs.append(doc)
 
+    properties = []
+    methods = []
     exclude_all = "*" in exclude
     if show_members:
         for name, value in inspect.getmembers(obj):
-            if name.startswith("_") and name not in include:
-                continue
-            if (exclude_all or name in exclude) and name not in include:
+            if name in include:
+                pass
+            elif name.startswith("_") or exclude_all or name in exclude:
                 continue
             if inspect.isfunction(value):
                 methods.append(autodoc_function(value))
-                continue
-            if isinstance(value, property):
+            elif isinstance(value, property):
                 properties.append(autodoc_property(name, value))
-                continue
 
-    if ds.deprecation:
-        ds.deprecation.description = (ds.deprecation.description or "").strip()
-    if ds.returns:
-        ds.returns.description = (ds.returns.description or "").strip()
-    for meta in ds.raises:
-        meta.description = (meta.description or "").strip()
-    for meta in ds.many_returns:
-        meta.description = (meta.description or "").strip()
-    for meta in ds.examples:
-        meta.snippet = dedent(meta.snippet or "")
-        meta.description = dedent(meta.description or "")
-
-    return Docstring(
+    doc = Docstring(
         symbol=symbol if show_name else "",
         name=obj_name if show_name else "",
         signature=get_signature(obj_name, init),
         params=params,
-        short_description=short_description,
-        long_description=long_description,
-        description=description,
-        deprecation=ds.deprecation,
-        returns=ds.returns,
-        raises=ds.raises,
-        examples=ds.examples,
-        many_returns=ds.many_returns,
         bases=[base.__name__ for base in obj.__bases__ if base.__name__ != "object"],
         attrs=attrs,
         properties=properties,
         methods=methods,
     )
+    set_description(doc, ds.description)
+    set_sections(doc, ds)
+    return doc
 
 
 def autodoc_function(
@@ -295,22 +248,6 @@ def autodoc_function(
     obj_name = obj.__name__
     ds = parse(obj.__doc__ or "")
 
-    description = (ds.description or "").strip()
-    short_description, long_description = split_description(description)
-    params = [autodoc_attr(param) for param in ds.params]
-
-    if ds.deprecation:
-        ds.deprecation.description = (ds.deprecation.description or "").strip()
-    if ds.returns:
-        ds.returns.description = (ds.returns.description or "").strip()
-    for meta in ds.raises:
-        meta.description = (meta.description or "").strip()
-    for meta in ds.many_returns:
-        meta.description = (meta.description or "").strip()
-    for meta in ds.examples:
-        meta.snippet = (meta.snippet or "").strip()
-        meta.description = (meta.description or "").strip()
-
     if not symbol:
         if inspect.ismethod(obj):
             symbol = "method"
@@ -318,20 +255,16 @@ def autodoc_function(
             symbol = "async function"
         else:
             symbol = "function"
-    return Docstring(
+
+    doc = Docstring(
         symbol=symbol if show_name else "",
         name=obj_name if show_name else "",
         signature=get_signature(obj_name, obj),
-        params=params,
-        short_description=short_description,
-        long_description=long_description,
-        description=description,
-        deprecation=ds.deprecation,
-        returns=ds.returns,
-        raises=ds.raises,
-        examples=ds.examples,
-        many_returns=ds.many_returns,
+        params=[autodoc_attr(param) for param in ds.params],
     )
+    set_description(doc, ds.description)
+    set_sections(doc, ds)
+    return doc
 
 
 def autodoc_property(
@@ -342,22 +275,15 @@ def autodoc_property(
     symbol: str = "attr",
 ) -> Docstring:
     ds = parse(obj.__doc__ or "")
-    description = (ds.description or "").strip()
-    short_description, long_description = split_description(description)
 
-    return Docstring(
+    doc = Docstring(
         symbol=symbol if show_name else "",
         name=name if show_name else "",
         label="property",
-        short_description=short_description,
-        long_description=long_description,
-        description=description,
-        deprecation=ds.deprecation,
-        returns=ds.returns,
-        raises=ds.raises,
-        examples=ds.examples,
-        many_returns=ds.many_returns,
     )
+    set_description(doc, ds.description)
+    set_sections(doc, ds)
+    return doc
 
 
 def autodoc_attr(
@@ -371,83 +297,52 @@ def autodoc_attr(
     else:
         name = attr.arg_name
 
-    description = (attr.description or "").strip()
-    short_description, long_description = split_description(description)
-
-    return Docstring(
+    doc = Docstring(
         symbol=symbol if show_name else "",
         name=name if show_name else "",
         label="attribute",
-        short_description=short_description,
-        long_description=long_description,
-        description=description,
     )
+    set_description(doc, attr.description)
+    return doc
+
+
+def set_description(doc: Docstring, description: str | None) -> None:
+    """Fill in the description of `doc`: whole, and split in two."""
+    doc.description = (description or "").strip()
+    doc.short_description, doc.long_description = split_description(doc.description)
+
+
+def set_sections(doc: Docstring, ds: ParsedDocstring) -> None:
+    """Fill in `doc` with the sections of a parsed docstring, cleaned up."""
+    if ds.deprecation:
+        ds.deprecation.description = (ds.deprecation.description or "").strip()
+    for meta in (ds.returns, *ds.raises, *ds.many_returns):
+        if meta:
+            meta.description = (meta.description or "").strip()
+    for example in ds.examples:
+        example.snippet = dedent(example.snippet or "").strip()
+        example.description = dedent(example.description or "").strip()
+
+    doc.deprecation = ds.deprecation
+    doc.returns = ds.returns
+    doc.raises = ds.raises
+    doc.examples = ds.examples
+    doc.many_returns = ds.many_returns
 
 
 RX_SELF = re.compile(r"\bself\b,?\s*")
 
 
 def get_signature(obj_name: str, obj: t.Any, max_width: int = 10) -> str:
-    sig = inspect.signature(obj)
-    str_sig = format_signature(sig, max_width=max_width)
-    str_sig = RX_SELF.sub("", str_sig)
-    return f"{obj_name}{str_sig}"
+    """The signature of a callable, without `self`.
+
+    If it is longer than `max_width`, each parameter goes on its own line.
+    """
+    str_sig = inspect.signature(obj).format(max_width=max_width)
+    return f"{obj_name}{RX_SELF.sub('', str_sig)}"
 
 
 def split_description(description: str) -> tuple[str, str]:
-    if "\n\n" not in description:
-        return description, ""
-    head, rest = description.split("\n\n", 1)
+    """Split a description into its first paragraph and the rest."""
+    head, _, rest = description.partition("\n\n")
     return head, rest
-
-
-def format_signature(sig, *, max_width: int = -1) -> str:
-    """Create a string representation of the Signature object.
-
-    If *max_width* integer is passed, signature will try to fit into the *max_width*.
-    If signature is longer than *max_width*, all parameters will be on separate lines.
-    """
-    result = []
-    render_pos_only_separator = False
-    render_kw_only_separator = True
-    for param in sig.parameters.values():
-        formatted = str(param)
-
-        kind = str(param.kind).lower().replace("_", "-")
-        if kind == "positional-only":
-            render_pos_only_separator = True
-        elif render_pos_only_separator:
-            # It's not a positional-only parameter, and the flag
-            # is set to 'True' (there were pos-only params before.)
-            result.append("/")
-            render_pos_only_separator = False
-
-        if kind == "variadic positional":
-            # OK, we have an '*args'-like parameter, so we won't need
-            # a '*' to separate keyword-only arguments
-            render_kw_only_separator = False
-        elif kind == "keyword-only" and render_kw_only_separator:
-            # We have a keyword-only parameter to render and we haven't
-            # rendered an '*args'-like parameter before, so add a '*'
-            # separator to the parameters list ("foo(arg1, *, arg2)" case)
-            result.append("*")
-            # This condition should be only triggered once, so
-            # reset the flag
-            render_kw_only_separator = False
-
-        result.append(formatted)
-
-    if render_pos_only_separator:
-        # There were only positional-only parameters, hence the
-        # flag was not reset to 'False'
-        result.append("/")
-
-    rendered = "({})".format(", ".join(result))
-    if max_width > 0 and len(rendered) > max_width:
-        rendered = "(\n    {}\n)".format(",\n    ".join(result))
-
-    if sig.return_annotation is not inspect._empty:
-        anno = inspect.formatannotation(sig.return_annotation)
-        rendered += " -> {}".format(anno)
-
-    return rendered

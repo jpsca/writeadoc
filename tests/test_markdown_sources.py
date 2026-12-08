@@ -7,7 +7,7 @@ from writeadoc import Docs
 
 @pytest.fixture
 def build(tmp_root):
-    (tmp_root / "views" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
+    (tmp_root / "views" / "theme" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
     (tmp_root / "content" / "start").mkdir()
     (tmp_root / "content" / "one.md").write_text(
         "---\ntitle: One\n---\n\nHi, see [two](/docs/start/two/)."
@@ -82,7 +82,7 @@ class TestWithAPrefix:
 
 def test_the_release_build_publishes_them_too(tmp_root):
     """`cli_build` is the deploy path, and takes a different branch than devmode."""
-    (tmp_root / "views" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
+    (tmp_root / "views" / "theme" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
     (tmp_root / "content" / "one.md").write_text("---\ntitle: One\n---\n\nHi.")
 
     docs = Docs(tmp_root, pages=["one.md"])
@@ -92,7 +92,7 @@ def test_the_release_build_publishes_them_too(tmp_root):
 
 
 def test_the_archive_build_publishes_them_too(tmp_root):
-    (tmp_root / "views" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
+    (tmp_root / "views" / "theme" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
     (tmp_root / "content" / "one.md").write_text("---\ntitle: One\n---\n\nHi.")
 
     docs = Docs(tmp_root, pages=["one.md"], site={"version": "2.5"})
@@ -106,7 +106,7 @@ class TestLinksUnderAPrefix:
 
     @pytest.fixture
     def project(self, tmp_root):
-        (tmp_root / "views" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
+        (tmp_root / "views" / "theme" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
         (tmp_root / "content" / "one.md").write_text(
             "---\ntitle: One\n---\n\nSee [two](/docs/two/) and ![a](/assets/a.png)."
         )
@@ -158,7 +158,7 @@ class TestLinksUnderAPrefix:
 
 def test_an_archived_build_marks_its_variants_archived_too(tmp_root):
     """`site.archived` drives the banner as well as the markdown links."""
-    (tmp_root / "views" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
+    (tmp_root / "views" / "theme" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
     (tmp_root / "content" / "es").mkdir()
     (tmp_root / "content" / "one.md").write_text("---\ntitle: One\n---\n\nx")
     (tmp_root / "content" / "es" / "one.md").write_text("---\ntitle: Uno\n---\n\nx")
@@ -173,7 +173,7 @@ def test_an_archived_build_marks_its_variants_archived_too(tmp_root):
 
 def test_links_inside_a_code_block_are_examples_not_links(tmp_root):
     """The docs show markdown snippets; prefixing those would corrupt them."""
-    (tmp_root / "views" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
+    (tmp_root / "views" / "theme" / "index.jx").write_text("<h1>{{ site.name }}</h1>")
     (tmp_root / "content" / "one.md").write_text(
         "---\ntitle: One\n---\n\n"
         "A real link to [two](/docs/two/).\n\n"

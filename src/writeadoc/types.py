@@ -11,6 +11,7 @@ __all__ = (
     "Build",
     "PageRef",
     "TSearchPageData",
+    "TSearchData",
     "NavItem",
     "PageData",
     "SiteData",
@@ -76,31 +77,20 @@ class TSearchPageData(t.TypedDict):
 TSearchData = dict[str, TSearchPageData]
 
 
+@dataclass(kw_only=True, repr=False, eq=False)
 class NavItem:
-    id: str
+    """An entry of the navigation: a page, or a section with pages of its own."""
+
+    id: str = ""
     title: str
-    url: str
-    icon: str
-    pages: "list[NavItem]"
+    url: str = ""
+    icon: str = ""
+    pages: "list[NavItem]" = field(default_factory=list)
     # Whether the item is closed (collapsed)
     closed: bool = False
 
-    def __init__(
-        self,
-        *,
-        id: str = "",
-        title: str,
-        url: str = "",
-        icon: str = "",
-        pages: list["NavItem"] | None = None,
-        closed: bool = False,
-    ):
-        self.id = id or slug_from_url(url) or uuid4().hex
-        self.title = title
-        self.url = url
-        self.icon = icon
-        self.pages = pages or []
-        self.closed = closed
+    def __post_init__(self) -> None:
+        self.id = self.id or slug_from_url(self.url) or uuid4().hex
 
     def dict(self):
         return {
@@ -122,6 +112,15 @@ class PageRef:
     url: str
     section: str
 
+    @classmethod
+    def from_page(cls, page: "PageData") -> t.Self:
+        return cls(
+            id=page.id,
+            title=page.title,
+            url=page.url,
+            section=page.section_title,
+        )
+
 
 class PageData:
     """A single page, available to its view as `page`.
@@ -135,55 +134,46 @@ class PageData:
         content: The rendered HTML.
         filepath: The markdown file, or `None` for a page rendered straight from
             a view, such as the search page.
+        component: The component that renders the page.
+        toc: The tree of headings found in the page.
+        parents: The ids of the navigation items containing this page.
         prev: The previous page in reading order. Filled in by the build.
         next: The next page in reading order. Filled in by the build.
         search_data: What the search index holds for this page. Filled in by
             the build.
-        toc: The tree of headings found in the page.
-        parents: The ids of the navigation items containing this page.
 
     """
 
-    url: str
-    section_title: str
-    section_url: str
-    meta: dict[str, t.Any]
-    source: str
-    content: str
-    filepath: Path | None = None
-    component: str | None = None
-    prev: PageRef | None = None
-    next: PageRef | None = None
-    search_data: TSearchData | None = None
-    toc: list[dict[str, t.Any]]
-    parents: tuple[str, ...]  # IDs of parent items
-
+    # A handwritten `__init__` instead of a dataclass, because its signature
+    # is part of the published API documentation.
     def __init__(
         self,
         *,
         url: str = "",
         section_title: str = "",
         section_url: str = "",
-        meta: dict[str, t.Any] | None = None,
+        meta: TMetadata | None = None,
         source: str = "",
         content: str = "",
         filepath: Path | None = None,
         component: str | None = None,
-        toc: list[dict[str, t.Any]] | None = None,
+        toc: list[t.Any] | None = None,
         parents: tuple[str, ...] = (),
     ):
-        meta = meta or {}
-        meta.setdefault("id", slug_from_url(url) or uuid4().hex)
         self.url = url
         self.section_title = section_title
         self.section_url = section_url
-        self.meta = meta
+        self.meta = meta or {}
+        self.meta.setdefault("id", slug_from_url(url) or uuid4().hex)
         self.source = source
         self.content = content
         self.filepath = filepath
         self.component = component
         self.toc = toc or []
         self.parents = parents
+        self.prev: PageRef | None = None
+        self.next: PageRef | None = None
+        self.search_data: TSearchData | None = None
 
     @property
     def id(self) -> str:
@@ -245,20 +235,17 @@ class SiteData:
     archived: bool = False
     pages: list[PageData]
     nav: list[NavItem]
-    importmap: dict[str, str]
 
     def __init__(self, **data: t.Any):
-        self.importmap = {}
-        self.archived = False
-        self.pages = []
-        self.nav = []
-
         for key, value in data.items():
             if key.startswith("_"):
                 continue
             setattr(self, key, value)
 
-        self.base_url = self.base_url or ""
-        if self.base_url.endswith("/"):
-            self.base_url = self.base_url.rstrip("/")
+        # Build state, not configuration: a value given for these is ignored.
+        self.archived = False
+        self.pages = []
+        self.nav = []
+
+        self.base_url = (self.base_url or "").rstrip("/")
 
