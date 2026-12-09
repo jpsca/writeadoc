@@ -219,3 +219,13 @@ The home page is special for several reasons:
 2. This file **must** be named `index.md` and be directly inside the `content` folder, not in a subfolder.
 3. Unlike other pages, which use the `views/page.jx` view, the home page uses the `views/index.jx` view.
 4. You don't even *need* an `index.md` file! If you delete it, the `views/index.jx` view will be rendered as-is.
+
+----
+
+## Customizing the theme
+
+The theme are a bunch of Jx components (see the [JX documentation](https://jx.scaletti.dev/) for more details).
+
+You can change any part of it, however, by default, not all of the files are included in `views/theme` only those you might want to change more frequently, like the header and the footer.
+
+Any file in your `views/theme` will override the default one - except `strings.json` that will be merged - so copy the ones you would like to change (or all of them) to your `views/theme` from [the repo](https://github.com/jpsca/writeadoc/tree/main/src/writeadoc/views/theme).

@@ -1,0 +1,54 @@
+
+.sponsors {
+  background: var(--color-base-darker);
+}
+.sponsors .page__content {
+  text-align: left;
+  gap: 0;
+  max-width: 60rem;
+}
+.sponsors h2 {
+  color: inherit;
+  margin-top: 2rem;
+  margin-bottom: 2rem;
+}
+.sponsors h3 {
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+.sponsors-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+.sponsors-list li {
+  display: block;
+}
+.sponsors-list li a {
+  text-decoration: none;
+  cursor: pointer;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  border-radius: 4px;
+}
+.sponsors-list--gold li a {
+  width: 120px;
+}
+.sponsors-list--sponsors li a {
+  width: 60px;
+}
+.sponsors-list--backers li a {
+  width: 35px;
+}
+.sponsors-list img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}

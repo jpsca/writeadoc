@@ -24,7 +24,7 @@ import re
 import typing as t
 from textwrap import dedent
 
-from mistune import BlockParser, BlockState
+from mistune import BlockParser, BlockState, InlineParser, InlineState
 from mistune.markdown import Markdown
 
 from ..autodoc import autodoc_headings
@@ -35,11 +35,14 @@ if t.TYPE_CHECKING:
 
 
 # Attribute pattern: properly handles > characters inside quoted attribute
-# values by matching:
+# values, or inside an expression, by matching:
+# - \{\{[\s\S]*?\}\} - a Jinja expression, like `{{ 2 > 1 }}`
 # - [^>"'] - any char except >, ", or '
 # - "[^"]*" - double-quoted strings
 # - '[^']*' - single-quoted strings
-ATTR = r"(?:[^>\"']|\"[^\"]*\"|'[^']*')*"
+# The groups are atomic, so a tag that never closes fails without trying
+# every way of splitting its expressions.
+ATTR = r"(?>(?>\{\{[\s\S]*?\}\})|[^>\"']|\"[^\"]*\"|'[^']*')*+"
 
 # A fenced code block, up to its closing fence or to the end of the text
 RE_FENCE = (
@@ -97,7 +100,8 @@ def parse_mdjx(block: BlockParser, m: re.Match[str], state: BlockState) -> int |
 # expression, or a bare word.
 RX_TAG_ATTR = re.compile(
     r"""(?P<name>[^\s"'<>/=]+)"""
-    r"""(?:\s*=\s*(?:"(?P<dq>[^"]*)"|'(?P<sq>[^']*)'|\{\{(?P<expr>.*?)\}\}|(?P<bare>[^\s"'>]+)))?"""
+    r"""(?:\s*=\s*(?:"(?P<dq>[^"]*)"|'(?P<sq>[^']*)'|\{\{(?P<expr>.*?)\}\}|(?P<bare>[^\s"'>]+)))?""",
+    re.DOTALL,
 )
 
 # The components that render headers of their own, in their view. Each one has
@@ -222,6 +226,17 @@ def render_fill_tag(renderer: "BaseRenderer", raw: str) -> str:
     return f"{raw}\n"
 
 
+def parse_inline_mdjx(inline: InlineParser, m: re.Match[str], state: InlineState) -> int:
+    """Keep the opening tag of a component used in the middle of a paragraph.
+
+    Mistune already takes it for inline HTML, unless one of its attributes
+    is an expression: its braces, spaces and quotes are not what it expects
+    in a value, and `inline_attrs` would take them for attributes.
+    """
+    state.append_token({"type": "inline_html", "raw": m.group(0)})
+    return m.end()
+
+
 def mdjx(md: Markdown) -> None:
     """Register the rules to parse the components.
 
@@ -239,6 +254,10 @@ def mdjx(md: Markdown) -> None:
     pattern = rf"^[ ]{{0,3}}<(?P<mdjx_tag>[A-Z][a-zA-Z0-9]*)(?=[\s/>]){ATTR}>"
     md.block.register("mdjx", pattern, parse_mdjx, before="raw_html")
     md.block.register("mdjx_fill", RE_FILL_TAG, parse_fill_tag, before="raw_html")
+    # In the middle of a paragraph, only the opening tag needs a rule. The
+    # closing one is inline HTML for mistune.
+    inline_pattern = rf"<[A-Z][a-zA-Z0-9]*(?=\s){ATTR}>"
+    md.inline.register("mdjx_inline", inline_pattern, parse_inline_mdjx, before="inline_html")
     if md.renderer and md.renderer.NAME == "html":
         md.renderer.register("mdjx", render_mdjx)
         md.renderer.register("mdjx_fill", render_fill_tag)

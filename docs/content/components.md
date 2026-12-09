@@ -91,7 +91,21 @@ The value of an attribute must be between quotes. An attribute without a value i
 <Card title="Hello" featured />
 ```
 
-A page is not a view, so you cannot use expressions like `{{ ... }}` in it: braces are always plain text. An argument that is not a string gets it as text, and it is up to the component to convert it, for example with `{{ level|int }}`.
+To pass a value that is not a string, like a number or a list, write it as an expression between double braces, without quotes:
+
+```md
+<Select
+  size={{ 3 }}
+  items={{ [
+    {"value": "p", "label": "Perceivable"},
+    {"value": "o", "label": "Operable", "options": ["disabled"]},
+  ] }}
+/>
+```
+
+The expression can be anything you would write in a view: a literal, a filter, or any of the variables a view has. If it is not valid, the build of the page fails.
+
+This is the only place of a page where braces mean something. A page is not a view, so everywhere else they are plain text: in the text, in the content of a component, and inside a quoted value (`title="{{ x }}"` is the text `{{ x }}`).
 
 ----
 
@@ -123,6 +137,8 @@ A component can also be used in the middle of a paragraph. In that case, its con
 ```md
 This feature is <Badge>new in **1.0**</Badge>.
 ```
+
+Its attributes work the same way, expressions included: `<Badge count={{ 3 }} />`. The one exception is a table: a `|` in an expression, like the one of a filter, ends the cell.
 
 ### Markdown in the attributes
 

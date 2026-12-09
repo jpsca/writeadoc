@@ -8,10 +8,13 @@ compiles and renders with the layout of the page around it.
 
 Braces are what makes it awkward. Markdown output routinely contains literal
 `{` and `}` that Jinja must not interpret, in code blocks or CSS snippets, so
-every brace is wrapped in a `{% raw %}` block. The exception is the
-`{% fill %}` tags written inside a component's body: those are real Jinja and
-have to survive the swap, so they are pulled out first and put back once the
-braces are neutralized.
+every brace is wrapped in a `{% raw %}` block. There are two exceptions, both
+real Jinja that has to survive the swap, so they are pulled out first and put
+back once the braces are neutralized:
+
+- The expressions used as the value of an attribute, in the opening tag of a
+  component: `<Select items={{ [1, 2] }} />`.
+- The `{% fill %}` tags written inside a component's body.
 """
 
 import re
@@ -39,7 +42,7 @@ RX_FILL_TAG = re.compile(
     r"{%-?\s*(?:fill\s+[0-9A-Za-z_.:$-]+|endfill)\s*-?%}"
 )
 
-# Sentinels standing in for braces, and for a lifted `{% fill %}` tag. They are
+# Sentinels standing in for braces, and for a lifted expression or `{% fill %}` tag. They are
 # control characters, so they cannot collide with anything in the page.
 OPEN_REPL = "\u0002"
 CLOSE_REPL = "\u0003"
@@ -70,17 +73,146 @@ def render_components(html: str, meta: TMetadata) -> str:
         "PageLayout": meta.get("view", "theme/page.jx")
     }
 
+    # The expressions go first, so the scanning of the tags that comes after
+    # never sees them: they can have a `>` or a quote of their own.
+    html, exprs = protect_attr_exprs(html, imports)
     html, fill_tags = protect_fill_tags(html, imports)
 
     html = html.replace("{", OPEN_REPL).replace("}", CLOSE_REPL)
     html = html.replace(OPEN_REPL, "{%raw%}{{%endraw%}").replace(CLOSE_REPL, "{%raw%}}{%endraw%}")
-    for token, tag in fill_tags:
-        html = html.replace(token, tag)
+    for token, original in fill_tags + exprs:
+        html = html.replace(token, original)
 
     jx_imports = "\n".join(
         f'{{# import "{path}" as {name} #}}' for name, path in imports.items()
     )
     return f"{jx_imports}\n<PageLayout>\n{html}\n</PageLayout>"
+
+
+def protect_attr_exprs(
+    source: str,
+    imports: dict[str, str],
+) -> tuple[str, list[tuple[str, str]]]:
+    """Lift the expressions used as attribute values in the tags of components.
+
+    Only an `attr={{ ... }}` in the opening tag of an imported component
+    counts. An expression inside a quoted value, or anywhere else in the
+    page, is still plain text.
+
+    Returns the source with each of them replaced by a sentinel token, and the
+    tokens paired with the expression they stand for.
+    """
+    if "{{" not in source:
+        return source, []
+
+    names = [re.escape(name) for name in imports]
+    if not names:
+        return source, []
+
+    tag_rx = re.compile(rf"<(?:{'|'.join(names)})(?=\s|/|>)")
+    exprs: list[tuple[str, str]] = []
+    result = []
+    pos = 0  # Where to look for the next tag
+    done = 0  # Up to where the source is already in the result
+
+    while match := tag_rx.search(source, pos):
+        spans, tag_end = find_attr_exprs(source, match.end())
+        # A tag that never closes is left alone, expressions included
+        if tag_end == -1:
+            pos = match.end()
+            continue
+
+        for start, end in spans:
+            token = f"{FILL_OPEN}WAD_EXPR_{len(exprs)}{FILL_CLOSE}"
+            exprs.append((token, source[start:end]))
+            result.append(source[done:start])
+            result.append(token)
+            done = end
+        pos = tag_end
+
+    result.append(source[done:])
+    return "".join(result), exprs
+
+
+def find_attr_exprs(source: str, pos: int) -> tuple[list[tuple[int, int]], int]:
+    """Scan an opening tag for the expressions used as attribute values.
+
+    Arguments:
+        source: The HTML of the page.
+        pos: The offset just past the name of the tag.
+
+    Returns:
+        The start and end offsets of each `{{ ... }}`, and the offset just
+        past the `>` closing the tag, or -1 if the tag is never closed.
+
+    """
+    spans: list[tuple[int, int]] = []
+    i = pos
+    size = len(source)
+
+    while i < size:
+        ch = source[i]
+        if ch == ">":
+            return spans, i + 1
+        if ch in "\"'":
+            i = source.find(ch, i + 1)
+            if i == -1:
+                break
+        elif ch == "=" and (start := skip_spaces(source, i + 1)) and source.startswith("{{", start):
+            end = find_expr_end(source, start + 2)
+            if end == -1:
+                break
+            spans.append((start, end))
+            i = end
+            continue
+        i += 1
+
+    return [], -1
+
+
+def skip_spaces(source: str, pos: int) -> int:
+    """Offset of the first character that is not a space, from `pos` on."""
+    while pos < len(source) and source[pos].isspace():
+        pos += 1
+    return pos
+
+
+def find_expr_end(source: str, pos: int) -> int:
+    """Offset just past the `}}` closing an expression.
+
+    The `}}` that ends the expression is the first one that is not inside a
+    string, nor closes a bracket opened in the expression, so a dict inside
+    a dict (`{{ {"a": {"b": 1}} }}`) does not end it early.
+
+    Arguments:
+        source: The HTML of the page.
+        pos: The offset just past the opening `{{`.
+
+    Returns:
+        The offset, or -1 if the expression is never closed.
+
+    """
+    depth = 0
+    i = pos
+    size = len(source)
+
+    while i < size:
+        ch = source[i]
+        if ch in "\"'":
+            i += 1
+            while i < size and source[i] != ch:
+                i += 2 if source[i] == "\\" else 1
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "}":
+            if depth <= 0:
+                return i + 2 if source.startswith("}}", i) else -1
+            depth -= 1
+        i += 1
+
+    return -1
 
 
 def protect_fill_tags(

@@ -14,7 +14,9 @@ import pytest
 import writeadoc
 from writeadoc.components import (
     find_closing_tag,
+    find_expr_end,
     find_tag_end,
+    protect_attr_exprs,
     protect_fill_tags,
     render_components,
 )
@@ -116,6 +118,63 @@ def test_protect_fill_tags_keeps_what_follows_a_component():
     assert len(fill_tags) == 2
 
 
+class TestFindExprEnd:
+
+    @pytest.mark.parametrize("expr", [
+        "{{ 3 }}",
+        "{{ [{'a': 1}, {'b': 2}] }}",
+        "{{ {'a': {'b': 1}} }}",
+        "{{{'a': {'b': 1}}}}",
+        "{{ 'a }} b' }}",
+        '{{ "a \\" }} b" }}',
+        "{{ 3 if 2 > 1 else 0 }}",
+    ])
+    def test_finds_the_closing_braces(self, expr):
+        source = f"{expr} tail }}}}"
+        assert find_expr_end(source, 2) == len(expr)
+
+    @pytest.mark.parametrize("source", ["{{ 3", "{{ [1, 2 }}", "{{ 'oops }}", "{{ 3 } }"])
+    def test_unterminated_expression(self, source):
+        assert find_expr_end(source, 2) == -1
+
+
+class TestProtectAttrExprs:
+
+    def restore(self, protected, exprs):
+        for token, expr in exprs:
+            protected = protected.replace(token, expr)
+        return protected
+
+    def test_lifts_the_expressions_of_an_opening_tag(self):
+        source = "<Card a={{ [1, 2] }} b = {{ {'x': {'y': 1}} }} c=\"z\">body</Card>"
+        protected, exprs = protect_attr_exprs(source, IMPORTS)
+
+        assert [expr for _, expr in exprs] == ["{{ [1, 2] }}", "{{ {'x': {'y': 1}} }}"]
+        assert "{" not in protected
+        assert self.restore(protected, exprs) == source
+
+    def test_greater_than_inside_an_expression_is_not_the_end_of_the_tag(self):
+        source = "<Card a={{ 2 > 1 }} b={{ 3 }} />"
+        _, exprs = protect_attr_exprs(source, IMPORTS)
+
+        assert [expr for _, expr in exprs] == ["{{ 2 > 1 }}", "{{ 3 }}"]
+
+    @pytest.mark.parametrize("source", [
+        # Not the value of an attribute
+        "<Card>{{ x }}</Card>",
+        "<p>{{ x }}</p>",
+        # Inside a quoted value
+        '<Card a="{{ x }}" />',
+        # Not an imported component
+        "<Other a={{ x }} />",
+        # Malformed
+        "<Card a={{ x }} b={{ oops",
+        '<Card a={{ x }} b="oops',
+    ])
+    def test_anything_else_is_left_alone(self, source):
+        assert protect_attr_exprs(source, IMPORTS) == (source, [])
+
+
 class TestRenderComponents:
     """`render_components` returns the source of a Jx component wrapping the page."""
 
@@ -150,6 +209,38 @@ class TestRenderComponents:
         html = "<pre>{% if x %}</pre>"
 
         assert render(html).strip() == html
+
+    def test_expressions_in_the_attributes_of_a_component_are_evaluated(self, tmp_path):
+        (tmp_path / "views").mkdir()
+        (tmp_path / "views" / "bare_layout.jx").write_text("{{ content }}")
+        (tmp_path / "views" / "select.jx").write_text(
+            "{# def items, size=0 #}\n"
+            '<select size="{{ size + 1 }}">'
+            "{% for item in items %}<option>{{ item.label }}</option>{% endfor %}"
+            "</select>{{ content }}"
+        )
+        html = (
+            "<Select\n  items={{ [{'label': 'a > b'}, {'label': {'x': 1}}] }}\n  size={{ 2 }}\n>\n"
+            "<p>{{ body }}</p>\n"
+            "</Select>"
+        )
+        source = render_components(
+            html,
+            {"view": "bare_layout.jx", "imports": {"Select": "select.jx"}},
+        )
+        (tmp_path / "views" / "page.jx").write_text(source)
+        catalog = jx.Catalog(
+            tmp_path / "views",
+            output=tmp_path / "compiled2",
+            tags={"markdown": markdown_tag},
+        )
+        catalog.add_folder(BUILTIN_VIEWS)
+
+        assert str(catalog.render("page.jx")).strip() == (
+            '<select size="3"><option>a &gt; b</option>'
+            "<option>{&#39;x&#39;: 1}</option></select>"
+            "<p>{{ body }}</p>"
+        )
 
     def test_the_page_is_wrapped_in_the_view_from_the_metadata(self):
         source = render_components("<p>Hi</p>", {"view": "theme/custom.jx"})

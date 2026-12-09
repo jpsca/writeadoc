@@ -7,6 +7,10 @@ from mistune.markdown import Markdown
 
 RE_ATTRS = r"\{\s*([^\}]+)\s*\}"
 
+# Text between double braces, like `{{ name }}`. It is not a list of
+# attributes, even if what is inside the outer braces looks like one.
+RE_DOUBLE_BRACES = r"\{\{[\s\S]*?\}\}+"
+
 
 def _handle_double_quote(s, tk):
     k, v = tk.split("=", 1)
@@ -76,12 +80,25 @@ def attach_attrs(group: str) -> t.Callable[..., int]:
     return attach
 
 
+def parse_double_braces(parser: t.Any, m: re.Match[str], state: InlineState) -> int:
+    """Keep the text between double braces as it is."""
+    state.append_token({"type": "text", "raw": m.group(0)})
+    return m.end()
+
+
 def inline_attrs(md: Markdown) -> None:
+    # Both rules can match at the same brace, so this one must go first
+    md.inline.register(
+        "double_braces",
+        RE_DOUBLE_BRACES,
+        parse_double_braces,
+        before="link",
+    )
     md.inline.register(
         "inline_attrs",
         RE_ATTRS,
         attach_attrs("inline_attrs"),
-        before="link",
+        before="link",  # Right before `link`, so after `double_braces`
     )
 
 

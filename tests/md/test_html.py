@@ -282,3 +282,57 @@ def test_autodoc_headings_are_in_the_toc():
 ])
 def test_parse_tag_attrs(opening, expected):
     assert parse_tag_attrs(opening, "Card") == expected
+
+
+def test_component_with_expressions_in_its_attributes():
+    """A `>` or a quote in an expression does not end the opening tag."""
+    source = """
+<Select
+  items={{ [{'label': "it's"}, {'label': 'x'}] }}
+  size={{ 3 if 2 > 1 else 0 }}
+>
+Hello *world*
+</Select>
+"""
+    result, _ = render_markdown(source)
+    assert result == (
+        "<Select\n"
+        """  items={{ [{'label': "it's"}, {'label': 'x'}] }}\n"""
+        "  size={{ 3 if 2 > 1 else 0 }}\n"
+        ">\n"
+        "<p>Hello <em>world</em></p>\n"
+        "</Select>\n"
+    )
+
+
+@pytest.mark.parametrize("source, expected", [
+    (
+        "An <Badge n={{ 1 }} /> here.",
+        "<p>An <Badge n={{ 1 }} /> here.</p>\n",
+    ),
+    (
+        "An <Badge items={{ [{'a': 2 > 1}] }} t=\"x\">some *text*</Badge> here.",
+        "<p>An <Badge items={{ [{'a': 2 > 1}] }} t=\"x\">some <em>text</em></Badge> here.</p>\n",
+    ),
+    (
+        "In code: `<Badge n={{ 1 }} />`.",
+        "<p>In code: <code>&lt;Badge n={{ 1 }} /&gt;</code>.</p>\n",
+    ),
+])
+def test_inline_component_with_expressions(source, expected):
+    result, _ = render_markdown(source)
+    assert result == expected
+
+
+@pytest.mark.parametrize("source, expected", [
+    ("Text {{ x }} here.", "<p>Text {{ x }} here.</p>\n"),
+    ("{{x}} and {{ a }} {{ b }}", "<p>{{x}} and {{ a }} {{ b }}</p>\n"),
+    ("A {{{ x }}} and a {{ {'a': 1} }}.", "<p>A {{{ x }}} and a {{ {'a': 1} }}.</p>\n"),
+    ("A\n{{ x }}\n", "<p>A\n{{ x }}</p>\n"),
+    # The attributes still work, also next to double braces
+    ("A *word*{.cls} and {{ x }}.", '<p>A <em class="cls">word</em> and {{ x }}.</p>\n'),
+    ("A <Badge n={{ 1 }} /> and {{ x }}.", "<p>A <Badge n={{ 1 }} /> and {{ x }}.</p>\n"),
+])
+def test_double_braces_in_the_text_are_kept(source, expected):
+    result, _ = render_markdown(source)
+    assert result == expected
