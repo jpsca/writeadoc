@@ -1,0 +1,19 @@
+{# import "theme/layout.jx" #}
+{# import "theme/footer.jx" #}
+
+<Layout>
+  <div class="headline">
+    <header>
+      <h1>{{ page.title }}</h1>
+    </header>
+  </div>
+
+  <div class="page page--docs">
+    <div class="page__wrapper">
+      <div class="page__content">
+      {{ content  }}
+      </div>
+    </div>
+  </div>
+  <Footer />
+</Layout>

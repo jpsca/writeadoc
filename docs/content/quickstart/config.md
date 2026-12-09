@@ -225,7 +225,3 @@ The home page is special for several reasons:
 ## Customizing the theme
 
 The theme are a bunch of Jx components (see the [JX documentation](https://jx.scaletti.dev/) for more details).
-
-You can change any part of it, however, by default, not all of the files are included in `views/theme` only those you might want to change more frequently, like the header and the footer.
-
-Any file in your `views/theme` will override the default one - except `strings.json` that will be merged - so copy the ones you would like to change (or all of them) to your `views/theme` from [the repo](https://github.com/jpsca/writeadoc/tree/main/src/writeadoc/views/theme).
