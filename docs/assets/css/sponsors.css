@@ -9,12 +9,13 @@
 }
 .sponsors h2 {
   color: inherit;
-  margin-top: 2rem;
-  margin-bottom: 2rem;
+  margin: 0 0 1.5rem;
 }
 .sponsors h3 {
-  margin-top: 2rem;
-  margin-bottom: 1rem;
+  margin: 1rem 0;
+}
+.sponsors p {
+  margin: 0 0 1rem 0;
 }
 .sponsors-list {
   display: flex;
@@ -38,14 +39,17 @@
   text-align: center;
   border-radius: 4px;
 }
+.sponsors-list--platinum li a {
+  width: 140px;
+}
 .sponsors-list--gold li a {
-  width: 120px;
+  width: 100px;
 }
 .sponsors-list--sponsors li a {
-  width: 60px;
+  width: 50px;
 }
 .sponsors-list--backers li a {
-  width: 35px;
+  width: 30px;
 }
 .sponsors-list img {
   width: 100%;

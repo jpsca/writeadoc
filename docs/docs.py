@@ -39,6 +39,7 @@ pages = [
     "languages.md",
     "versions.md",
     "api.md",
+    "changelog.md",
 ]
 
 docs = Docs(
