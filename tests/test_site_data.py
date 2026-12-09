@@ -1,6 +1,7 @@
 import jx
 import pytest
 
+from writeadoc import Docs
 from writeadoc.types import NavItem, SiteData
 
 
@@ -101,3 +102,15 @@ class TestNavItem:
         item = NavItem(title="Section")
 
         assert len(item.id) == 32
+
+
+def test_project_strings_are_merged_with_the_builtin_ones(tmp_root):
+    """The project's `strings.json` overrides the built-in one key by key."""
+    (tmp_root / "views" / "theme" / "strings.json").write_text(
+        '{"en": {"SEARCH": "Find", "CUSTOM": "Mine"}}'
+    )
+    docs = Docs(tmp_root, pages=[])
+
+    assert docs.strings["SEARCH"] == "Find"
+    assert docs.strings["CUSTOM"] == "Mine"
+    assert docs.strings["NEXT"] == "Next"

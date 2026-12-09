@@ -8,7 +8,6 @@ from uuid import uuid4
 
 from markupsafe import Markup
 
-from .autodoc import render_autodoc
 from .components import render_components
 from .frontmatter import extract_metadata
 from .md import render_markdown
@@ -95,7 +94,7 @@ class PagesProcessor:
         if self.docs.skip_home:
             return None
 
-        if not (self.docs.views_dir / "theme/index.jx").exists():
+        if not self.docs.catalog.has_component("theme/index.jx"):
             logger.warning("No index.jx view found.")
             return None
 
@@ -185,7 +184,6 @@ class PagesProcessor:
         for key, value in (defaults or {}).items():
             meta.setdefault(key, value)
 
-        source = render_autodoc(source, render=self.render_autodoc)
         try:
             html, state = render_markdown(source, meta=meta, __file__=str(filepath))
         except Exception as err:
@@ -193,7 +191,11 @@ class PagesProcessor:
 
         outpath = self.docs.pages_dir / component
         outpath.parent.mkdir(parents=True, exist_ok=True)
-        outpath.write_text(render_components(html, meta), encoding="utf-8")
+        # The global imports are added to a copy: the metadata of the page is
+        # written to its `.md` and to `llms.txt`, and it must stay as authored.
+        imports = {**self.docs.global_imports, **meta.get("imports", {})}
+        component_source = render_components(html, {**meta, "imports": imports})
+        outpath.write_text(component_source, encoding="utf-8")
 
         return PageData(
             url=url,
@@ -207,9 +209,6 @@ class PagesProcessor:
             toc=state.get("toc_items", []),
             parents=section.parents,
         )
-
-    def render_autodoc(self, **globals: t.Any) -> str:
-        return self.docs.catalog.render("theme/autodoc.md.jx", **globals)
 
     def read_file(self, filepath: Path) -> tuple[str, TMetadata]:
         if not filepath.exists():

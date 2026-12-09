@@ -625,14 +625,17 @@ html.cs-light .color-scheme button.light {
   margin: 0;
   padding: 0;
 }
-.page__toc ul ul {
-  padding-left: 1rem;
-  border-left: 1px solid var(--color-base-darkest);
-}
 .page__toc li {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.page__toc ul ul,
+.page__toc li.level--3,
+.page__toc li.level--4,
+.page__toc li.level--5 {
+  padding-left: 1rem;
+  border-left: 1px solid var(--color-base-darkest);
 }
 .page__toc a:not(h4 a)  {
   display: block;

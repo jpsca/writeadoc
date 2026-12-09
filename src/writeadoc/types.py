@@ -126,20 +126,32 @@ class PageData:
     """A single page, available to its view as `page`.
 
     Attributes:
-        url: The absolute URL path of the page, prefix included.
-        section_title: The title of the section containing it, if any.
-        section_url: The URL of that section, if it has a page of its own.
-        meta: The front matter. An `id` is added if the page did not set one.
-        source: The markdown source, after the autodoc blocks are expanded.
-        content: The rendered HTML.
-        filepath: The markdown file, or `None` for a page rendered straight from
+        url:
+            The absolute URL path of the page, prefix included.
+            The title of the section containing it, if any.
+        section_url:
+            The URL of that section, if it has a page of its own.
+        meta:
+            The front matter. An `id` is added if the page did not set one.
+        source:
+            The markdown source
+        content:
+            The rendered HTML.
+        filepath:
+            The markdown file, or `None` for a page rendered straight from
             a view, such as the search page.
-        component: The component that renders the page.
-        toc: The tree of headings found in the page.
-        parents: The ids of the navigation items containing this page.
-        prev: The previous page in reading order. Filled in by the build.
-        next: The next page in reading order. Filled in by the build.
-        search_data: What the search index holds for this page. Filled in by
+        component:
+            The component that renders the page.
+        toc:
+            The tree of headings found in the page.
+        parents:
+            The ids of the navigation items containing this page.
+        prev:
+            The previous page in reading order. Filled in by the build.
+        next:
+            The next page in reading order. Filled in by the build.
+        search_data:
+            What the search index holds for this page. Filled in by
             the build.
 
     """

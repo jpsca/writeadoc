@@ -1,0 +1,3 @@
+{# import "./admonition.jx" #}
+{% do attrs.set(type="error") %}
+<Admonition attrs={{ attrs }}>{{ content }}</Admonition>

@@ -52,6 +52,7 @@ class HTMLRenderer(mistune.HTMLRenderer):
     def list(self, text: str, ordered: bool, **attrs: t.Any) -> str:
         # The attributes are not parsed for lists, but we allow them
         # to be passed and rendered for future compatibility.
+        attrs.pop("depth", None)
         if ordered:
             return f"<ol{render_attrs(attrs)}>\n{text}</ol>\n"
         return f"<ul{render_attrs(attrs)}>\n{text}</ul>\n"

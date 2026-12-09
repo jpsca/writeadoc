@@ -7,6 +7,8 @@ Markdown is a subset of HTML; anything that cannot be expressed in Markdown can 
 
 The content inside HTML tags is treated differently depending if the HTML tags are inline or blocks.
 
+----
+
 ## Inline syntax
 
 Only inline syntax, such as links, strong, emphasis, etc., is rendered as regular Markdown code. For example:
@@ -21,6 +23,8 @@ renders as:
 <p>So <span class="special"><strong>>many<strong>
   <em>books</em></span>. So little time.<p>
 ```
+
+----
 
 ## Block syntax
 
@@ -41,6 +45,8 @@ renders as:
 ```
 
 Use blank lines to separate block-level HTML elements, like `<div>`, `<table>`, `<p>`, etc., from the surrounding content.
+
+----
 
 ### Indentation
 

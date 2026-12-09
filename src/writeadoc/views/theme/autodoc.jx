@@ -1,0 +1,131 @@
+{# import "theme/autodoc.jx" as Autodoc #}
+{# def ds, level=2 #}
+
+<div {{ attrs.render(class="autodoc") }}>
+  {%- if ds.symbol or ds.name %}
+  <h{{level}}{% if ds.id %} id="{{ ds.id }}"{% endif %}>
+    <code class="autodoc-symbol autodoc-symbol-{{ ds.symbol }}">{{ ds.symbol }}</code>
+    <code class="autodoc-name autodoc-name-{{ ds.symbol }}">{{ ds.name }}</code>
+  </h{{level}}>
+  {% if ds.label -%}
+  <code class="autodoc-label autodoc-label-{{ ds.label }}">{{ ds.label }}</code>
+  {%- endif %}
+  {% endif -%}
+
+  {%- if ds.short_description %}
+  <div class="autodoc-short-description">
+    {% markdown %}{{ ds.short_description | safe }}{% endmarkdown %}
+  </div>
+  {% endif -%}
+
+  {%- if ds.signature %}
+  {% markdown %}
+  ````python
+  {{ ds.signature | safe }}
+  ````
+  {% endmarkdown %}
+  {% endif -%}
+
+  {%- if ds.bases -%}
+  <div class="autodoc-bases">
+    Bases: {% for base in ds.bases %} <code>{{ base }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+  </div>
+  {% endif -%}
+
+  {%- if ds.params %}
+  <div class="autodoc-table autodoc-arguments">
+    <table class="table">
+    <thead>
+      <tr><th>Argument</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+    {%- for param in ds.params %}
+      <tr>
+        <td><code>{{ param.name }}</code></td>
+        <td>
+          {% markdown %}{{ param.description | replace('\n', '<br/>') | safe }}{% endmarkdown %}
+        </td>
+      </tr>
+    {%- endfor %}
+    </tbody>
+    </table>
+  </div>
+  {% endif -%}
+
+  {%- if ds.long_description %}
+  <div class="autodoc-long-description">
+    {% markdown %}{{ ds.long_description | safe }}{% endmarkdown %}
+  </div>
+  {% endif %}
+
+  {%- if ds.examples %}
+  <div class="autodoc-examples">
+    <h5>Example:</h5>
+    {% for ex in ds.examples -%}
+    <div>
+      {% if ex.description -%}
+      {% markdown %}{{ ex.description | safe }}{% endmarkdown %}
+      {% endif -%}
+      {% if ex.snippet -%}
+      {% markdown %}{{ ex.snippet | safe }}{% endmarkdown %}
+      {%- endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif -%}
+
+  {%- if ds.returns or ds.many_returns %}
+  <div class="autodoc-returns">
+    <h5>Returns:</h5>
+    {%- if ds.returns %}
+    {% markdown %}{{ ds.returns.description | safe }}{% endmarkdown %}
+    {%- elif ds.many_returns -%}
+    <ul>
+    {%- for item in ds.many_returns %}
+    <li>
+      <strong>{{ item.return_name }}</strong>:
+      {% markdown %}{{ item.description | safe }}{% endmarkdown %}
+    </li>
+    {%- endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif -%}
+
+  {%- if ds.raises %}
+  <div class="autodoc-raises">
+    <h5>Raises:</h5>
+    <ul>
+    {% for raises in ds.raises -%}
+      <li>
+        {% markdown %}{{ raises.description | safe }}{% endmarkdown %}
+      </li>
+    {% endfor %}
+    </ul>
+  </div>
+  {% endif -%}
+
+  {%- if ds.attrs %}
+  <div class="autodoc-attrs">
+    {% for attr in ds.attrs %}
+    <Autodoc ds={{ attr }} level={{ level + 1 }}/>
+    {% endfor %}
+  </div>
+  {% endif -%}
+
+  {%- if ds.properties %}
+  <div class="autodoc-properties">
+    {% for attr in ds.properties %}
+    <Autodoc ds={{ attr }} level={{ level + 1 }}/>
+    {%- endfor %}
+  </div>
+  {% endif -%}
+
+  {%- if ds.methods %}
+  <div class="autodoc-methods">
+    {% for method in ds.methods %}
+    <Autodoc ds={{ method }} level={{ level + 1 }}/>
+    {%- endfor %}
+  </div>
+  {% endif -%}
+</div>

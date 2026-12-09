@@ -1,6 +1,6 @@
-{# import "theme/version_selector.jx" as VersionSelector #}
-{# import "theme/language_selector.jx" as LanguageSelector #}
-{# import "theme/color_scheme.jx" as ColorScheme #}
+{# import "theme/version_selector.jx" #}
+{# import "theme/language_selector.jx" #}
+{# import "theme/color_scheme.jx" #}
 
 <header class="header">
 	<nav class="wrapper">

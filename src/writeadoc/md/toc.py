@@ -1,5 +1,6 @@
 import re
 import typing as t
+from collections import abc
 
 from mistune.core import BlockState
 from mistune.util import striptags
@@ -43,26 +44,62 @@ def add_toc_hook(
     """
 
     def toc_hook(md: "Markdown", state: "BlockState") -> None:
-        headings = [
-            tok
-            for tok in state.tokens
-            if tok["type"] == "heading"
-            and min_level <= tok["attrs"]["level"] <= max_level
-        ]
+        outline = []
+        for tok, in_toc in iter_headings(state.tokens):
+            in_levels = min_level <= tok["attrs"]["level"] <= max_level
+            # Compute ids from the original (un-numbered) heading text so
+            # anchors stay stable regardless of numbering.
+            if in_levels and tok["type"] == "heading":
+                tok["attrs"]["id"] = heading_id(tok)
+            if in_toc:
+                outline.append(tok)
 
-        # Compute ids from the original (un-numbered) heading text so anchors
-        # stay stable regardless of numbering.
-        for tok in headings:
-            tok["attrs"]["id"] = heading_id(tok)
-
+        # Only the headings of the markdown are numbered: those rendered by a
+        # component are not tokens, so their text cannot be changed here.
         if state.env.get("meta", {}).get("number_headers", False):
-            number_headings(state.tokens)
+            number_headings(outline)
 
-        state.env["toc_items"] = [
-            normalize_toc_item(md, tok, parent=state) for tok in headings
-        ]
+        toc_items = []
+        for tok in outline:
+            attrs = tok["attrs"]
+            if not min_level <= attrs["level"] <= max_level:
+                continue
+            if tok["type"] == "heading":
+                toc_items.append(normalize_toc_item(md, tok, parent=state))
+            else:
+                toc_items.append((attrs["level"], attrs["id"], tok["text"]))
+        state.env["toc_items"] = toc_items
 
     md.before_render_hooks.append(toc_hook)
+
+
+def iter_headings(
+    tokens: list[dict[str, t.Any]],
+    in_toc: bool = True,
+) -> abc.Iterator[tuple[dict[str, t.Any], bool]]:
+    """The heading tokens of a page, in order, and whether each one belongs to
+    its outline: the headings that are numbered and listed in the toc.
+
+    The body of a component is part of the page, so its headings are included,
+    at any depth, and so are the ones a component renders in its view (see
+    `mdjx.COMPONENT_HEADINGS`). They are left out of the outline if the component, or one
+    that contains it, has the `no-toc` attribute. The headings inside other
+    blocks, like a quote or a tab, are not returned.
+    """
+    for tok in tokens:
+        if tok["type"] == "heading":
+            yield tok, in_toc
+        elif tok["type"] == "mdjx":
+            in_component = in_toc and not tok.get("no_toc")
+            # The headings the component renders by itself, in its view. They
+            # are not tokens, so they are returned in the shape of one.
+            for level, id_, text in tok.get("headings", ()):
+                yield {
+                    "type": "component_heading",
+                    "attrs": {"level": level, "id": id_},
+                    "text": text,
+                }, in_component
+            yield from iter_headings(tok["children"], in_toc=in_component)
 
 
 def number_headings(tokens: list[dict[str, t.Any]]) -> None:

@@ -2,6 +2,10 @@
 
 import logging
 import random
+import re
+from pathlib import Path
+
+from hecto import confirm
 
 
 logger = logging.getLogger("writeadoc")
@@ -72,3 +76,62 @@ RANDOM_MESSAGES = [
 
 def get_random_messages(num: int = 3) -> list[str]:
     return random.sample(RANDOM_MESSAGES, min(num, len(RANDOM_MESSAGES)))
+
+
+# A non-relative import, like `{# import "layout.jx" as Layout #}`
+RX_IMPORT = re.compile(r"""(\{#-?\s*import\s+)(["'])([^"'./][^"']*)\2""")
+
+
+def update_theme(views_dir: Path) -> None:
+    """
+    Update the theme by moving the views files
+    to the "theme" folder if one does not already exist.
+
+    The imports of the moved views are updated as well, unless they are
+    relative (`./layout.jx`), because those keep working after the move.
+
+    Arguments:
+        views_dir: The path to the users's views folder.
+    """
+    theme_dir = views_dir / "theme"
+    if (
+        not views_dir.is_dir()
+        or theme_dir.is_dir()
+        or not (views_dir / "page.jx").is_file()
+    ):
+        return
+
+    files = [
+        item
+        for item in views_dir.iterdir()
+        if item.is_file() and item.suffix in (".jx", ".json")
+    ]
+    names = {item.name for item in files}
+
+    print(
+        "WriteADoc now requires moving the theme files"
+        f" from {views_dir / '*.jx'} to {theme_dir}"
+    )
+    try:
+        accepted = confirm("Do it?")
+    except EOFError:
+        # Not an interactive session, there is nobody to ask
+        accepted = False
+    if not accepted:
+        return
+
+    def fix_import(match: re.Match) -> str:
+        prefix, quote, name = match.groups()
+        if name in names:
+            name = f"theme/{name}"
+        return f"{prefix}{quote}{name}{quote}"
+
+    theme_dir.mkdir(parents=True)
+    for item in files:
+        target = theme_dir / item.name
+        item.rename(target)
+        if target.suffix == ".jx":
+            source = target.read_text(encoding="utf-8")
+            fixed = RX_IMPORT.sub(fix_import, source)
+            if fixed != source:
+                target.write_text(fixed, encoding="utf-8")

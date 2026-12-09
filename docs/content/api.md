@@ -2,14 +2,16 @@
 title: API
 ---
 
-::: api writeadoc.Docs
-:::
+<Autodoc src="writeadoc.Docs" />
 
-::: api writeadoc.Build
-:::
+----
 
-::: api writeadoc.SiteData
-:::
+<Autodoc src="writeadoc.Build" />
 
-::: api writeadoc.PageData
-:::
+----
+
+<Autodoc src="writeadoc.SiteData" />
+
+----
+
+<Autodoc src="writeadoc.PageData" />

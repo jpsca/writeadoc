@@ -5,11 +5,12 @@ icon: icons/sparkles.svg
 
 WriteADoc provides functionality for automatically generating documentation from Python code docstrings. It extracts information from docstrings—including descriptions, parameters, return values, examples, and more—and structures them into a standardized format.
 
+----
+
 ## Usage
 
 ```md
-::: api my_library.my_module.my_class_or_function
-:::
+<Autodoc src="my_library.my_module.my_class_or_function" />
 ```
 
 This works with classes, functions, and individual class methods and properties.
@@ -17,33 +18,30 @@ This works with classes, functions, and individual class methods and properties.
 ## Example: Class
 
 ```md
-::: api jx.Catalog
-:::
+<Autodoc src="jx.Catalog" />
 ```
 
-::: div example
+<Example>
 _Example of an autodoc for a class_
 ![Autodoc class](/assets/images/autodoc-class-light.png){ .only-light }
 ![Autodoc class](/assets/images/autodoc-class-dark.png){ .only-dark }
-:::
+</Example>
 
 ----
 
 ## Example: Function
 
 ```md
-::: api jx.dom_id
-:::
+<Autodoc src="jx.dom_id" />
 ```
 
-::: div example
+<Example>
 _Example of an autodoc for a function_
 ![Autodoc function](/assets/images/autodoc-function-light.png){ .only-light }
 ![Autodoc function](/assets/images/autodoc-function-dark.png){ .only-dark }
-:::
+</Example>
 
 ----
-
 
 ## Options
 
@@ -52,32 +50,32 @@ _Example of an autodoc for a function_
 By default, all members of a class whose names don't start with an underscore ("_") will be included. You can include one or more members that start with an underscore using the `include` option:
 
 ```md
-::: api jx.Catalog
-:include: __call__ __html__
-:::
+<Autodoc
+  src="jx.Catalog"
+  include="__call__ __html__"
+/>
 ```
 
 You can also exclude some members with the `exclude` option:
 
 ```md
-::: api jx.Catalog
-:exclude: get_data to_dict
-:include: __call__
-:::
+<Autodoc
+  src="jx.Catalog"
+  exclude="get_data to_dict"
+  include="__call__"
+/>
 ```
 
-::: note
+<Note>
 As you can see, the options must be separated from each other by spaces.
-:::
+</Note>
 
 ### Showing only the class signature
 
-To exclude **all** members (methods, propeties, etc.) of a class, use:
+To exclude **all** members (methods, propeties, etc.) of a class, use `hide_members`:
 
 ```md
-::: api jx.Catalog
-:show_members: false
-:::
+<Autodoc src="jx.Catalog" hide_members />
 ```
 
 ### Changing the level of the header name
@@ -85,21 +83,28 @@ To exclude **all** members (methods, propeties, etc.) of a class, use:
 By default, the name of the function or class is rendered with an `<h2>`, and the names of attributes/methods with `<h3>`. You can change this by adding the starting heading level after the import path:
 
 ```md
-::: api jx.dom_id
-:level: 4
-:::
+<Autodoc src="jx.dom_id" level="4" />
 ```
+
+### Table of contents
+
+The header of the documented element, and those of its attributes and methods, are listed in the table of contents of the page. To leave them out, add `no-toc`:
+
+```md
+<Autodoc src="jx.Catalog" no-toc />
+```
+
+For the table of contents to know the headers, the options must be written as plain values, like `level="4"`, and not as expressions.
 
 ### Not showing the header name
 
-You can also use your own header and hide the default one with `:show_name: false`:
+You can also use your own header and hide the default one with `hide_name`:
 
 ```md
-::: api jx.dom_id
-:show_name: false
-:::
+<Autodoc src="jx.dom_id" hide_name />
 ```
 
+----
 
 ## Notes on Docstring Parsing
 
@@ -112,12 +117,14 @@ For optimal results:
 3. Use standard sections like "Arguments:" (or "Args:"), "Returns:", "Raises:", and "Examples:".
 4. Document all parameters, return values, and exceptions.
 
+----
 
 ## Customizing the Output
 
-The extracted information is rendered using the `api.jx` view, recursively. There, you can see it receives a `ds` argument with these fields:
+The extracted information is rendered using the `theme/autodoc.jx` view, recursively. There, you can see it receives a `ds` argument with these fields:
 
 - `name`: The name of the documented element
+- `id`: The id of its header. Empty if the name is hidden
 - `symbol`: Type of the element (e.g., "class", "function", "method")
 - `label`: Additional label (e.g., "property", "attribute")
 - `signature`: Function/method signature

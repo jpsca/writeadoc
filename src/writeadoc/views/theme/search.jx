@@ -1,6 +1,6 @@
 {# def search_data #}
-{# import "theme/layout.jx" as Layout #}
-{# import "theme/toc.jx" as Toc #}
+{# import "theme/layout.jx" #}
+{# import "theme/toc.jx" #}
 
 <Layout sidebar>
   <div class="page__wrapper">

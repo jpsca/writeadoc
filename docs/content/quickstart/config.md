@@ -31,6 +31,8 @@ if __name__ == "__main__":
 
 The main arguments are the list of pages and the site metadata.
 
+----
+
 ## Adding pages
 
 Every page you want to include in your documentation must be listed in the `pages` argument.
@@ -43,13 +45,13 @@ docs = Docs(
 )
 ```
 
-::: warning
+<Warning>
 Include every page **except** your `index.md` file.
-:::
+</Warning>
 
 A page is specified as the path of a Markdown file, relative to the `content` folder.
 
-::: div columns
+<Figure class="columns">
 ```python
 docs = Docs(__file__, pages=[
   "overview/intro.md",
@@ -59,7 +61,7 @@ docs = Docs(__file__, pages=[
 
 ![Nav A](/assets/images/nav-page-light.png){ .only-light }
 ![Nav A](/assets/images/nav-page-dark.png){ .only-dark }
-:::
+</Figure>
 
 The title shown will be extracted from the page metadata `title`.
 
@@ -69,11 +71,13 @@ It should be a path, relative to the assets folder, of an image or SVG file.
 The folder structure of these files doesn't matter; they will all appear at the same level.
 If you want to display them inside a "folder," put them inside a section.
 
+----
+
 ## Adding sections
 
 You can group pages into sections, which can also contain subsections.
 
-::: div columns
+<Figure class="columns">
 ```python
 docs = Docs(__file__, pages=[
   {
@@ -92,7 +96,7 @@ docs = Docs(__file__, pages=[
 
 ![Nav C](/assets/images/nav-section-light.png){ .only-light }
 ![Nav C](/assets/images/nav-section-dark.png){ .only-dark }
-:::
+</Figure>
 
 The `icon` is optional. If included, it should be a path, relative to the assets folder, of an image or SVG file.
 
@@ -108,7 +112,7 @@ file, relative to the `content` folder.
 You can still define a `title`, but it is optional, because it will be extracted from the page metadata.
 If there is an `icon` in the page metadata—a path, relative to the assets folder, of an image or SVG file—it will also be shown.
 
-::: div columns
+<Figure class="columns">
 ```python {hl_lines="4"}
 docs = Docs(__file__, pages=[
   {
@@ -126,7 +130,7 @@ docs = Docs(__file__, pages=[
 
 ![Nav C](/assets/images/nav-sectionpage-light.png){ .only-light }
 ![Nav C](/assets/images/nav-sectionpage-dark.png){ .only-dark }
-:::
+</Figure>
 
 Clicking on the section title will show its page.
 
@@ -143,7 +147,6 @@ docs = Docs(__file__, pages=[
   # ...
 ])
 ```
-
 
 ### Sections that start closed
 
@@ -167,6 +170,8 @@ docs = Docs(__file__, pages=[
 ```
 
 The section will be rendered closed except when viewing a page inside that section (even if it's inside a subsection).
+
+----
 
 ## Site metadata
 
@@ -193,16 +198,18 @@ docs = Docs(
 
 `"lang"` is only required if your docs are translated into [multiple languages](/docs/languages/).
 
-::: warning
+<Warning>
 Reading site metadata that was never set fails the build, so that a typo in a
 view, like `site.nmae`, is reported instead of quietly rendering nothing.
 
 If a view has to work whether or not a key is set, test for it first:
 
 ```jinja
-{% if site.twitter is defined %}...{% endif %}
+{% if is_defined(site.twitter) %}...{% endif %}
 ```
-:::
+</Warning>
+
+----
 
 ## The Home page
 

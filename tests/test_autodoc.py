@@ -4,21 +4,20 @@ import pytest
 from docstring_parser.common import DocstringParam
 
 import writeadoc
-from writeadoc import Docs
 from writeadoc.autodoc import (
     autodoc,
     autodoc_attr,
     autodoc_class,
     autodoc_function,
+    autodoc_headings,
     autodoc_obj,
     autodoc_property,
     get_signature,
-    render_autodoc,
     split_description,
 )
 
 
-BLUEPRINT_VIEWS = Path(writeadoc.__file__).parent / "blueprint" / "views"
+DEFAULT_VIEWS = Path(writeadoc.__file__).parent / "views"
 
 
 class SimpleClass:
@@ -385,53 +384,45 @@ def test_docstring_special_attributes():
     assert any(r.type_name == "TypeError" for r in doc.raises)
 
 
-def test_render_autodoc():
-    """Test rendering of autodoc output."""
-    def render(**kwargs):
-        return f"AUTODOC FOR {kwargs['ds'].name}\n"
+def test_autodoc_ids():
+    """Each header gets an id, and the one of a member starts with its owner's."""
+    doc = autodoc("tests.test_autodoc.SimpleClass", include=("__init__",))
 
-    source = """
-```
-::: api tests.test_autodoc.sample_function
-:::
-```
-
-::: api tests.test_autodoc.sample_function
-:::
-"""
-
-    result = render_autodoc(source, render=render)
-    print(result)
-    assert result.strip() == """
-```
-::: api tests.test_autodoc.sample_function
-:::
-```
-
-AUTODOC FOR sample_function
-""".strip()
+    assert doc.id == "simpleclass"
+    ids = [member.id for member in (*doc.attrs, *doc.properties, *doc.methods)]
+    assert ids
+    assert all(id_.startswith("simpleclass-") for id_ in ids)
+    assert len(set(ids)) == len(ids)
+    assert "simpleclass-__init__" in ids
 
 
+def test_autodoc_ids_hidden_name():
+    doc = autodoc("tests.test_autodoc.sample_function", hide_name=True)
+    assert doc.id == ""
 
-def test_render_class_with_attributes(tmp_root):
-    """A class documented with an `Attributes:` section renders.
 
-    Regression: `autodoc_attr` returned a type the `Autodoc` component could not
-    render, so any such class crashed the build.
-    """
-    (tmp_root / "views" / "theme" / "autodoc.md.jx").write_text(
-        (BLUEPRINT_VIEWS / "theme" / "autodoc.md.jx").read_text()
-    )
-    (tmp_root / "content" / "api.md").write_text(
-        "---\ntitle: API\n---\n\n::: api tests.test_autodoc.SimpleClass\n:::\n"
-    )
+def test_autodoc_headings():
+    """The headers of the component, in the order the view renders them."""
+    headings = autodoc_headings({"src": "tests.test_autodoc.SimpleClass", "level": "3"})
+    doc = autodoc("tests.test_autodoc.SimpleClass")
 
-    docs = Docs(tmp_root, pages=["api.md"])
-    docs._set_build_target(build_dir=tmp_root / "out", prefix="")
-    docs.build(devmode=True, boring=True)
+    members = (*doc.attrs, *doc.properties, *doc.methods)
+    assert headings[0] == (3, "simpleclass", "SimpleClass")
+    assert headings[1:] == [
+        (4, member.id, member.name.partition(":")[0]) for member in members
+    ]
 
-    html = (tmp_root / "out" / "docs" / "api" / "index.html").read_text()
-    assert "attr1" in html
-    assert "First attribute." in html
-    assert "attr2" in html
-    assert "Second attribute." in html
+
+def test_autodoc_headings_options():
+    src = "tests.test_autodoc.SimpleClass"
+    only_class = autodoc_headings({"src": src, "hide_members": True})
+    assert [level for level, _, _ in only_class] == [2] + [3] * (len(only_class) - 1)
+    assert len(only_class) < len(autodoc_headings({"src": src}))
+
+    assert autodoc_headings({"src": "tests.test_autodoc.sample_function", "hide_name": True}) == []
+
+
+def test_autodoc_headings_of_a_wrong_path():
+    """The error is left to the component, that reports it when it is rendered."""
+    assert autodoc_headings({"src": "tests.test_autodoc.Nope"}) == []
+    assert autodoc_headings({}) == []

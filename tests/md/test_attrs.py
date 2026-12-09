@@ -112,7 +112,7 @@ This is the second line of the quote.
 * Three
 { .fancy }
 """,
-        """<ul depth="0">
+        """<ul>
 <li>One</li>
 <li>Two</li>
 <li>Three
@@ -128,7 +128,7 @@ This is the second line of the quote.
 3. Three
 { .fancy }
 """,
-        """<ol depth="0">
+        """<ol>
 <li>One</li>
 <li>Two</li>
 <li>Three
@@ -143,7 +143,7 @@ This is the second line of the quote.
 * Two{ .fancy }
 * Three
 """,
-        """<ul depth="0">
+        """<ul>
 <li>One</li>
 <li>Two</li>
 <li>Three</li>

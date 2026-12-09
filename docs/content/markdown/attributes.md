@@ -22,6 +22,8 @@ Curly braces can be backslash-escaped to avoid being identified as an attribute 
 \{ not an attribute list }
 ```
 
+----
+
 ## Block Level
 
 To define attributes for a block-level element, the attribute list should be placed on the last line of the block by itself.
@@ -37,6 +39,8 @@ The above results in the following code:
 <p id="an_id" class="a_class">This is a paragraph.</p>
 ```
 
+----
+
 ## Inline
 
 To define attributes on inline elements, the attribute list should be placed immediately after the inline element, with no spaces in between.
@@ -50,6 +54,8 @@ The above results in the following output:
 ```html
 <p><a class="foo bar" href="http://example.com" title="Some title!">link</a></p>
 ```
+
+----
 
 ## Limitations
 

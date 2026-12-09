@@ -1,0 +1,15 @@
+{#def type = "note", title = "", open = None, closed = None #}
+
+{% do attrs.set(class="admonition " ~ type) %}
+
+{% if open is None and closed is None -%}
+<aside {{ attrs.render(class="admonition") }}>
+<div class="admonition-title">{{ title or type|capitalize }}</div>
+{{ content }}
+</aside>
+{%- else -%}
+<details {{ attrs.render(class="admonition", open=open and not closed) }}>
+<summary class="admonition-title">{{ title or type|capitalize }}</summary>
+{{ content }}
+</details>
+{%- endif %}

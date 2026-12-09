@@ -5,6 +5,8 @@ icon: icons/language.svg
 
 WriteADoc supports internationalization and managing documentation in multiple languages out of the box.
 
+----
+
 ## Setting the language
 
 To set your documentation language, use the `lang` argument with a language code ("en" for English, "es" for Spanish, "fr" for French, etc.). English is the default, so you don't need to set it explicitly.
@@ -32,6 +34,8 @@ For example, for Korean, you would download the file `lunr.ko.min.js`.
 Save the file to `assets/js/`.
 
 You might want to delete the files already there for languages you are not going to use.
+
+----
 
 ## Working with multiple languages
 
@@ -133,10 +137,10 @@ build/
   └── sitemap.xml
 ```
 
-::: note | One home page
+<Note title="One home page">
 You can skip generating a home page for each language by using the option `skip_home=True`
 in each language instance.
-:::
+</Note>
 
 ### 4. Enable the language selector
 

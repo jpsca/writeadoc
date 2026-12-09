@@ -1287,28 +1287,25 @@ html.cs-dark img.invert {
 
 /******* Tabs  *******/
 
-.tabbed-set {
+.tabs-set {
   display: flex;
   position: relative;
   border-radius: 0.1rem;
   flex-flow: column wrap;
   margin: 1em 0px;
+  text-align: left;
+  width: 100%;
 }
-.tabbed-set > input {
-  height: 0px;
-  opacity: 0;
-  position: absolute;
-  width: 0px;
-}
-
-.tabbed-labels {
+.tabs-labels {
   display: flex;
+  justify-content: flex-start;
+  align-items: flex-end;
   max-width: 100%;
   scrollbar-width: none;
   overflow: auto;
   border-bottom: 1px solid var(--color-base-darkest);
 }
-.tabbed-labels > label {
+.tabs-label {
   color: var(--color-gray-light);
   cursor: pointer;
   font-size: 0.85rem;
@@ -1323,85 +1320,67 @@ html.cs-dark img.invert {
   overflow: hidden;
 }
 @media (min-width: 48rem) {
-  .tabbed-labels > label {
+  .tabs-label {
     width: auto;
   }
 }
-.tabbed-labels > label:focus {
+.tabs-label:focus {
   outline: 1px dotted var(--color-accent);
 }
-.tabbed-set > input:first-child:checked ~ .tabbed-labels > :first-child,
-.tabbed-set > input:nth-child(2):checked ~ .tabbed-labels > :nth-child(2),
-.tabbed-set > input:nth-child(3):checked ~ .tabbed-labels > :nth-child(3),
-.tabbed-set > input:nth-child(4):checked ~ .tabbed-labels > :nth-child(4),
-.tabbed-set > input:nth-child(5):checked ~ .tabbed-labels > :nth-child(5),
-.tabbed-set > input:nth-child(6):checked ~ .tabbed-labels > :nth-child(6),
-.tabbed-set > input:nth-child(7):checked ~ .tabbed-labels > :nth-child(7),
-.tabbed-set > input:nth-child(8):checked ~ .tabbed-labels > :nth-child(8),
-.tabbed-set > input:nth-child(9):checked ~ .tabbed-labels > :nth-child(9),
-.tabbed-set > input:nth-child(10):checked ~ .tabbed-labels > :nth-child(10),
-.tabbed-set > input:nth-child(11):checked ~ .tabbed-labels > :nth-child(11),
-.tabbed-set > input:nth-child(12):checked ~ .tabbed-labels > :nth-child(12),
-.tabbed-set > input:nth-child(13):checked ~ .tabbed-labels > :nth-child(13),
-.tabbed-set > input:nth-child(14):checked ~ .tabbed-labels > :nth-child(14),
-.tabbed-set > input:nth-child(15):checked ~ .tabbed-labels > :nth-child(15),
-.tabbed-set > input:nth-child(16):checked ~ .tabbed-labels > :nth-child(16),
-.tabbed-set > input:nth-child(17):checked ~ .tabbed-labels > :nth-child(17),
-.tabbed-set > input:nth-child(18):checked ~ .tabbed-labels > :nth-child(18),
-.tabbed-set > input:nth-child(19):checked ~ .tabbed-labels > :nth-child(19),
-.tabbed-set > input:nth-child(20):checked ~ .tabbed-labels > :nth-child(20) {
+.tabs-set:has(.tabs-panels > :first-child .tabs-radio:checked) .tabs-labels > :first-child,
+.tabs-set:has(.tabs-panels > :nth-child(2) .tabs-radio:checked) .tabs-labels > :nth-child(2),
+.tabs-set:has(.tabs-panels > :nth-child(3) .tabs-radio:checked) .tabs-labels > :nth-child(3),
+.tabs-set:has(.tabs-panels > :nth-child(4) .tabs-radio:checked) .tabs-labels > :nth-child(4),
+.tabs-set:has(.tabs-panels > :nth-child(5) .tabs-radio:checked) .tabs-labels > :nth-child(5),
+.tabs-set:has(.tabs-panels > :nth-child(6) .tabs-radio:checked) .tabs-labels > :nth-child(6),
+.tabs-set:has(.tabs-panels > :nth-child(7) .tabs-radio:checked) .tabs-labels > :nth-child(7),
+.tabs-set:has(.tabs-panels > :nth-child(8) .tabs-radio:checked) .tabs-labels > :nth-child(8),
+.tabs-set:has(.tabs-panels > :nth-child(9) .tabs-radio:checked) .tabs-labels > :nth-child(9),
+.tabs-set:has(.tabs-panels > :nth-child(10) .tabs-radio:checked) .tabs-labels > :nth-child(10),
+.tabs-set:has(.tabs-panels > :nth-child(11) .tabs-radio:checked) .tabs-labels > :nth-child(11),
+.tabs-set:has(.tabs-panels > :nth-child(12) .tabs-radio:checked) .tabs-labels > :nth-child(12),
+.tabs-set:has(.tabs-panels > :nth-child(13) .tabs-radio:checked) .tabs-labels > :nth-child(13),
+.tabs-set:has(.tabs-panels > :nth-child(14) .tabs-radio:checked) .tabs-labels > :nth-child(14),
+.tabs-set:has(.tabs-panels > :nth-child(15) .tabs-radio:checked) .tabs-labels > :nth-child(15),
+.tabs-set:has(.tabs-panels > :nth-child(16) .tabs-radio:checked) .tabs-labels > :nth-child(16),
+.tabs-set:has(.tabs-panels > :nth-child(17) .tabs-radio:checked) .tabs-labels > :nth-child(17),
+.tabs-set:has(.tabs-panels > :nth-child(18) .tabs-radio:checked) .tabs-labels > :nth-child(18),
+.tabs-set:has(.tabs-panels > :nth-child(19) .tabs-radio:checked) .tabs-labels > :nth-child(19),
+.tabs-set:has(.tabs-panels > :nth-child(20) .tabs-radio:checked) .tabs-labels > :nth-child(20) {
   color: var(--color-black);
   box-shadow: 0 -4px var(--color-accent) inset;
 }
-.tabbed-labels > label > [href]:first-child {
+.tabs-label > [href]:first-child {
   color: inherit;
 }
 
-.tabbed-panels {
+.tabs-panels {
   width: 100%;
 }
-.tabbed-panel {
+.tabs-panel {
+  width: 100%;
   display: none;
   padding-top: 0.75rem;
 }
-.tabbed-set > input:first-child:checked ~ .tabbed-panels > :first-child,
-.tabbed-set > input:nth-child(2):checked ~ .tabbed-panels > :nth-child(2),
-.tabbed-set > input:nth-child(3):checked ~ .tabbed-panels > :nth-child(3),
-.tabbed-set > input:nth-child(4):checked ~ .tabbed-panels > :nth-child(4),
-.tabbed-set > input:nth-child(5):checked ~ .tabbed-panels > :nth-child(5),
-.tabbed-set > input:nth-child(6):checked ~ .tabbed-panels > :nth-child(6),
-.tabbed-set > input:nth-child(7):checked ~ .tabbed-panels > :nth-child(7),
-.tabbed-set > input:nth-child(8):checked ~ .tabbed-panels > :nth-child(8),
-.tabbed-set > input:nth-child(9):checked ~ .tabbed-panels > :nth-child(9),
-.tabbed-set > input:nth-child(10):checked ~ .tabbed-panels > :nth-child(10),
-.tabbed-set > input:nth-child(11):checked ~ .tabbed-panels > :nth-child(11),
-.tabbed-set > input:nth-child(12):checked ~ .tabbed-panels > :nth-child(12),
-.tabbed-set > input:nth-child(13):checked ~ .tabbed-panels > :nth-child(13),
-.tabbed-set > input:nth-child(14):checked ~ .tabbed-panels > :nth-child(14),
-.tabbed-set > input:nth-child(15):checked ~ .tabbed-panels > :nth-child(15),
-.tabbed-set > input:nth-child(16):checked ~ .tabbed-panels > :nth-child(16),
-.tabbed-set > input:nth-child(17):checked ~ .tabbed-panels > :nth-child(17),
-.tabbed-set > input:nth-child(18):checked ~ .tabbed-panels > :nth-child(18),
-.tabbed-set > input:nth-child(19):checked ~ .tabbed-panels > :nth-child(19),
-.tabbed-set > input:nth-child(20):checked ~ .tabbed-panels > :nth-child(20) {
+.tabs-panel:has(.tabs-radio:checked) {
   display: block;
 }
 
 /******* Columns  *******/
 
-.columns {
+.page__content .columns {
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
   gap: 1em;
 }
 @media (min-width: 48rem) {
-  .columns {
+  .page__content .columns {
     flex-direction: row;
     justify-content: stretch;
   }
 }
-.columns > * {
+.page__content .columns > * {
   width: 100%;
 }
 

@@ -1,0 +1,15 @@
+{# import "theme/autodoc.jx" as AutodocPage #}
+
+{# def src, level=2, hide_members=False, hide_name=False, include="", exclude="" #}
+
+<AutodocPage
+    ds={{ _autodoc(
+      src,
+      hide_members=hide_members,
+      hide_name=hide_name,
+      include=include.strip().split(),
+      exclude=exclude.strip().split(),
+    ) }}
+    level={{ level|int }}
+    attrs={{ attrs }}
+/>

@@ -10,6 +10,7 @@ It also does other things, like extracting the page metadata and processing the 
 
 It uses common Markdown syntax with many popular extensions. You can read about all the supported syntax in the [Markdown section](/docs/markdown).
 
+----
 
 ## Setting the page title and other metadata
 

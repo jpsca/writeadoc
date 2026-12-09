@@ -6,18 +6,23 @@ file: quoted `>`, tags nested inside a tag of the same name, and self-closing
 tags.
 """
 
+from pathlib import Path
+
 import jx
 import pytest
 
+import writeadoc
 from writeadoc.components import (
     find_closing_tag,
     find_tag_end,
     protect_fill_tags,
     render_components,
 )
+from writeadoc.md import markdown_tag
 
 
 IMPORTS = {"Card": "card.jx"}
+BUILTIN_VIEWS = Path(writeadoc.__file__).parent / "views"
 
 
 class TestFindTagEnd:
@@ -97,17 +102,41 @@ class TestProtectFillTags:
         assert protect_fill_tags(source, {}) == (source, [])
 
 
+def test_protect_fill_tags_keeps_what_follows_a_component():
+    """The tags that are skipped (self-closing, or never closed) are not lost."""
+    source = (
+        "<Card>{% fill a %}x{% endfill %}</Card>"
+        "<p>one <Card /> two</p><Card title='oops' /><p>three</p>"
+    )
+    protected, fill_tags = protect_fill_tags(source, IMPORTS)
+
+    for token, tag in fill_tags:
+        protected = protected.replace(token, tag)
+    assert protected == source
+    assert len(fill_tags) == 2
+
+
 class TestRenderComponents:
     """`render_components` returns the source of a Jx component wrapping the page."""
 
     @pytest.fixture
     def render(self, tmp_path):
-        (tmp_path / "theme").mkdir()
-        (tmp_path / "theme" / "page.jx").write_text("{{ content }}")
-        catalog = jx.Catalog(tmp_path)
+        # A page imports the built-in components, so the catalog needs the
+        # views of the package, and the `markdown` tag they use.
+        (tmp_path / "views").mkdir()
+        (tmp_path / "views" / "bare_layout.jx").write_text("{{ content }}")
+        # Without an output folder, the compiled views are written beside
+        # their sources: inside the package.
+        catalog = jx.Catalog(
+            tmp_path / "views",
+            output=tmp_path / "compiled",
+            tags={"markdown": markdown_tag},
+        )
+        catalog.add_folder(BUILTIN_VIEWS)
 
         def render(html: str) -> str:
-            (tmp_path / "page.jx").write_text(render_components(html, {}))
+            source = render_components(html, {"view": "bare_layout.jx"})
+            (tmp_path / "views" / "page.jx").write_text(source)
             return str(catalog.render("page.jx"))
 
         return render

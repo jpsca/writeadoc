@@ -1,8 +1,8 @@
-{# import "theme/metadata.jx" as Metadata #}
-{# import "theme/header.jx" as Header #}
-{# import "theme/sidebar.jx" as Sidebar #}
-{# import "theme/page_nav.jx" as PageNav #}
-{# import "theme/banner_archived.jx" as BannerArchived #}
+{# import "theme/metadata.jx" #}
+{# import "theme/header.jx" #}
+{# import "theme/sidebar.jx" #}
+{# import "theme/page_nav.jx" #}
+{# import "theme/banner_archived.jx" #}
 {# def sidebar=False #}
 <!DOCTYPE html>
 <html lang="{{ site.lang }}" class="cs-system">

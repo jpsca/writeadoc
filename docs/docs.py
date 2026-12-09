@@ -31,13 +31,13 @@ pages = [
             "markdown/html.md",
         ],
     },
+    "components/custom.md",
     {
-        "path": "directives/index.md",
+        "title": "Builtin Components",
         "pages": [
-            "directives/admonitions.md",
-            "directives/figures.md",
-            "directives/tabs.md",
-            "directives/divs.md",
+            "components/admonitions.md",
+            "components/figures.md",
+            "components/tabs.md",
         ],
     },
     "autodoc.md",
@@ -56,6 +56,9 @@ docs = Docs(
         "version": "1.0",
         "description": "Documentation your users will love",
         "source_code": "https://github.com/jpsca/writeadoc/",
+    },
+    global_imports={
+        "Example": "c/example.jx",
     },
 )
 

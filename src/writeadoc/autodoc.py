@@ -16,18 +16,12 @@ from docstring_parser.common import (
 )
 
 
-RX_AUTODOC = re.compile(
-    r"^:::\s*api(\s*\|)?\s+(?P<name>[^\n]+)(?:\n|$)"
-    r"(?P<options>(?:\:[a-zA-Z0-9_-]+\: *[^\n]*\n+)*)"
-    r"^:::",
-    re.MULTILINE,
-)
-RX_FENCED = re.compile(r"\n```+.*?\n[\s\S]*?\n```+\n", re.MULTILINE)
-
-
 @dataclass(slots=True)
 class Docstring:
     name: str = ""
+    # The id of its header, unique among the members of the documented object.
+    # Empty if the name is hidden.
+    id: str = ""
     symbol: str = ""
     label: str = ""
     signature: str = ""
@@ -61,64 +55,62 @@ class Docstring:
     methods: list["Docstring"] = field(default_factory=list)
 
 
-class AutodocBlock(t.NamedTuple):
-    """A `::: api` block found in a markdown source."""
-
-    name: str
-    options: dict[str, t.Any]
-    start: int
-    end: int
-
-
-def render_autodoc(source: str, *, render: t.Callable) -> str:
-    """Replace each `::: api` block of a markdown source by its documentation."""
-    for block in reversed(find_autodocs_blocks(source)):
-        options = dict(block.options)
-        level = int(options.pop("level", 2))
-        ds = autodoc(block.name, **options)
-        frag = str(render(ds=ds, level=level)).strip()
-        source = f"{source[:block.start]}{frag}{source[block.end:]}"
-
-    return source.strip()
-
-
-def find_autodocs_blocks(source: str) -> list[AutodocBlock]:
-    """Find the `::: api` blocks that are not inside a fenced code block."""
-    code_fences = [m.span() for m in RX_FENCED.finditer(source)]
-
-    def is_inside_code_fence(pos: int) -> bool:
-        return any(start <= pos < end for start, end in code_fences)
-
-    return [
-        AutodocBlock(m.group("name").strip(), parse_options(m), m.start(), m.end())
-        for m in RX_AUTODOC.finditer(source)
-        if not is_inside_code_fence(m.start())
-    ]
-
-
-def parse_options(m: re.Match[str]) -> dict[str, t.Any]:
-    """Parse the `:key: value` lines of a block."""
-    options: dict[str, t.Any] = {}
-    for line in m.group("options").splitlines():
-        line = line.strip()[1:]
-        if not line:
-            continue
-
-        key, _, value = line.partition(":")
-        value = value.strip()
-        if value.lower() in ("true", "false"):
-            options[key] = value.lower() == "true"
-        elif value.isdigit():
-            options[key] = int(value)
-        else:
-            options[key] = value
-
-    return options
-
-
 def autodoc(name: str, **options: t.Any) -> Docstring:
     """Document the object a dotted path points to. See `autodoc_obj`."""
-    return autodoc_obj(resolve_name(name), **options)
+    doc = autodoc_obj(resolve_name(name), **options)
+    set_ids(doc)
+    return doc
+
+
+def set_ids(doc: Docstring, prefix: str = "") -> None:
+    """Set the id of the header of a documented object, and of its members.
+
+    The id of a member starts with the one of its owner, so the methods with
+    the same name of two classes in a page do not collide.
+    """
+    # The name of an attribute can be followed by its type: `name: type`
+    name = doc.name.partition(":")[0]
+    slug = re.sub(r"[^\w]+", "-", name).strip("-").lower()
+    if slug:
+        doc.id = f"{prefix}{slug}"
+        prefix = f"{doc.id}-"
+    for member in (*doc.attrs, *doc.properties, *doc.methods):
+        set_ids(member, prefix)
+
+
+def autodoc_headings(attrs: dict[str, t.Any]) -> list[tuple[int, str, str]]:
+    """The headers an `<Autodoc />` component is going to render.
+
+    They are rendered by a view, after the markdown of the page, so this is
+    how the table of contents of the page gets to know them.
+
+    Arguments:
+        attrs: The attributes of the component, as written in the page.
+
+    Returns:
+        The level, id and text of each header, in the order of the page.
+
+    """
+    try:
+        level = int(attrs.get("level") or 2)
+        doc = autodoc(
+            str(attrs["src"]),
+            hide_members=bool(attrs.get("hide_members", False)),
+            hide_name=bool(attrs.get("hide_name", False)),
+            include=tuple(str(attrs.get("include") or "").split()),
+            exclude=tuple(str(attrs.get("exclude") or "").split()),
+        )
+    except Exception:
+        # Whatever is wrong is reported when the component is rendered
+        return []
+    return list(iter_headings(doc, level))
+
+
+def iter_headings(doc: Docstring, level: int) -> t.Iterator[tuple[int, str, str]]:
+    if doc.id:
+        yield level, doc.id, doc.name.partition(":")[0].strip()
+    for member in (*doc.attrs, *doc.properties, *doc.methods):
+        yield from iter_headings(member, level + 1)
 
 
 def resolve_name(name: str) -> t.Any:
@@ -167,24 +159,24 @@ def resolve_name(name: str) -> t.Any:
 def autodoc_obj(
     obj: t.Any,
     *,
-    show_members: bool = True,
-    show_name: bool = True,
+    hide_members: bool = False,
+    hide_name: bool = False,
     include: tuple[str, ...] = (),
     exclude: tuple[str, ...] = (),
 ) -> Docstring:
     if inspect.isclass(obj):
         return autodoc_class(
             obj,
-            show_members=show_members,
-            show_name=show_name,
+            hide_members=hide_members,
+            hide_name=hide_name,
             include=include,
             exclude=exclude,
         )
     if inspect.isfunction(obj) or inspect.ismethod(obj):
-        return autodoc_function(obj, show_name=show_name)
+        return autodoc_function(obj, hide_name=hide_name)
     if isinstance(obj, property):
         name = getattr(obj.fget, "__name__", "")
-        return autodoc_property(name, obj, show_name=show_name)
+        return autodoc_property(name, obj, hide_name=hide_name)
     return Docstring()
 
 
@@ -192,8 +184,8 @@ def autodoc_class(
     obj: t.Any,
     *,
     symbol: str = "class",
-    show_members: bool = True,
-    show_name: bool = True,
+    hide_members: bool = False,
+    hide_name: bool = False,
     include: tuple[str, ...] = (),
     exclude: tuple[str, ...] = (),
 ) -> Docstring:
@@ -213,7 +205,7 @@ def autodoc_class(
     properties = []
     methods = []
     exclude_all = "*" in exclude
-    if show_members:
+    if not hide_members:
         for name, value in inspect.getmembers(obj):
             if name in include:
                 pass
@@ -225,8 +217,8 @@ def autodoc_class(
                 properties.append(autodoc_property(name, value))
 
     doc = Docstring(
-        symbol=symbol if show_name else "",
-        name=obj_name if show_name else "",
+        symbol="" if hide_name else symbol,
+        name="" if hide_name else obj_name,
         signature=get_signature(obj_name, init),
         params=params,
         bases=[base.__name__ for base in obj.__bases__ if base.__name__ != "object"],
@@ -242,7 +234,7 @@ def autodoc_class(
 def autodoc_function(
     obj: t.Any,
     *,
-    show_name: bool = True,
+    hide_name: bool = False,
     symbol: str = "",
 ) -> Docstring:
     obj_name = obj.__name__
@@ -257,8 +249,8 @@ def autodoc_function(
             symbol = "function"
 
     doc = Docstring(
-        symbol=symbol if show_name else "",
-        name=obj_name if show_name else "",
+        symbol="" if hide_name else symbol,
+        name="" if hide_name else obj_name,
         signature=get_signature(obj_name, obj),
         params=[autodoc_attr(param) for param in ds.params],
     )
@@ -271,14 +263,14 @@ def autodoc_property(
     name: str,
     obj: t.Any,
     *,
-    show_name: bool = True,
+    hide_name: bool = False,
     symbol: str = "attr",
 ) -> Docstring:
     ds = parse(obj.__doc__ or "")
 
     doc = Docstring(
-        symbol=symbol if show_name else "",
-        name=name if show_name else "",
+        symbol="" if hide_name else symbol,
+        name="" if hide_name else name,
         label="property",
     )
     set_description(doc, ds.description)
@@ -289,7 +281,7 @@ def autodoc_property(
 def autodoc_attr(
     attr: DocstringParam,
     *,
-    show_name: bool = True,
+    hide_name: bool = False,
     symbol: str = "attr",
 ) -> Docstring:
     if attr.type_name:
@@ -298,8 +290,8 @@ def autodoc_attr(
         name = attr.arg_name
 
     doc = Docstring(
-        symbol=symbol if show_name else "",
-        name=name if show_name else "",
+        symbol="" if hide_name else symbol,
+        name=name if not hide_name else "",
         label="attribute",
     )
     set_description(doc, attr.description)

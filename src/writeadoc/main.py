@@ -15,17 +15,20 @@ from jx.tools import check_all
 from markupsafe import Markup
 
 from .assets import copy_assets, fingerprint_assets, symlink_assets
+from .autodoc import autodoc
 from .devserver import start_observer, start_server
 from .links import add_prefix_to_html, add_prefix_to_markdown, validate_links
 from .md import markdown_tag
 from .pages import PagesProcessor
 from .types import Build, PageData, SiteData
-from .utils import get_random_messages, logger
+from .utils import get_random_messages, logger, update_theme
 
 
 # Rendered at the root of the main documentation, when the theme has a view
 # for them (`theme/robots.txt.jx`, etc.)
 EXTRA_FILES = ("not_found.html", "sitemap.xml", "robots.txt", "humans.txt")
+
+BUILTIN_VIEWS = Path(__file__).parent / "views"
 
 
 class Docs:
@@ -36,6 +39,7 @@ class Docs:
     is_main: bool = True
     skip_home: bool
     importmap: dict[str, str]
+    global_imports: dict[str, str]
 
     strings: dict[str, str]
     catalog: jx.Catalog
@@ -62,6 +66,7 @@ class Docs:
         pages_dir: str | Path | None = None,
         compiled_dir: str | Path | None = None,
         importmap: dict[str, str] | None = None,
+        global_imports: dict[str, str] | None = None,
         extra_folders: Sequence[str | Path] = (),
     ):
         """
@@ -95,6 +100,8 @@ class Docs:
         self.views_dir = root_dir / "views"
         self.archive_dir = root_dir / "archive"
 
+        update_theme(self.views_dir)
+
         # The temporary folders are deleted when the process ends.
         self._tmp_dirs: list[TemporaryDirectory] = []
         self.pages_dir = self._work_dir(pages_dir, "wad-pages-")
@@ -105,6 +112,7 @@ class Docs:
         self._base_url = self.site.base_url
         self.skip_home = skip_home
         self.importmap = importmap or {}
+        self.global_imports = global_imports or {}
         self.strings = self._load_strings()
 
         self.variants = variants or {}
@@ -117,15 +125,21 @@ class Docs:
         self.catalog = jx.Catalog(
             output=self.compiled_dir,
             site=self.site,
-            docs=self,
             tags={"markdown": markdown_tag},
+            docs=self,
             _=self.translate,
             _now=datetime.datetime.now(tz=datetime.timezone.utc),
             _insert_asset=self.insert_asset,
             _render_importmap=self.render_importmap,
+            _autodoc=autodoc
         )
         self.catalog.globals["catalog"] = self.catalog
-        for folder in (*extra_folders, self.views_dir, self.pages_dir):
+        for folder in (
+            *extra_folders,
+            self.views_dir,
+            self.pages_dir,
+            BUILTIN_VIEWS
+        ):
             self.catalog.add_folder(Path(folder))
 
         self._set_build_target(
@@ -324,11 +338,14 @@ class Docs:
 
     def _load_strings(self) -> dict[str, str]:
         """The translations of the theme for the language of the site."""
-        strings_file = self.views_dir / "theme" / "strings.json"
-        if not strings_file.exists():
-            return {}
-        strings = json.loads(strings_file.read_text(encoding="utf-8"))
-        return strings.get(self.site.lang, {})
+        strings: dict[str, str] = {}
+        # The strings of the project override the built-in ones, key by key
+        for views_dir in (BUILTIN_VIEWS, self.views_dir):
+            strings_file = views_dir / "theme" / "strings.json"
+            if strings_file.exists():
+                data = json.loads(strings_file.read_text(encoding="utf-8"))
+                strings.update(data.get(self.site.lang, {}))
+        return strings
 
     def _check_views(self) -> None:
         print("\nValidating views...")
@@ -429,7 +446,7 @@ class Docs:
         self._write(outpath, f"{page.render_metadata(url=page.url)}\n\n{source}\n")
 
     def _render_search_page(self) -> None:
-        if not (self.views_dir / "theme/search.jx").exists():
+        if not self.catalog.has_component("theme/search.jx"):
             logger.warning("No search.jx view found.")
             return
 

@@ -1,9 +1,9 @@
 """Turning the HTML produced from markdown into a Jx component.
 
 This is the second half of a feature whose first half lives in `md/mdjx.py`.
-That one is a mistune plugin: it keeps tags that start with an uppercase letter
-(`<Card>…</Card>`) as raw block HTML, so markdown never rewrites what is inside
-them. This module wraps that HTML into the source of a component, which Jx
+That one is a mistune plugin: it keeps the tags that start with an uppercase
+letter (`<Card>…</Card>`) as they are, and renders what is inside them as
+markdown. This module wraps that HTML into the source of a component, which Jx
 compiles and renders with the layout of the page around it.
 
 Braces are what makes it awkward. Markdown output routinely contains literal
@@ -21,6 +21,19 @@ from .types import TMetadata
 
 __all__ = ("render_components",)
 
+
+BUILTIN_IMPORTS = {
+    "Admonition": "_wad/admonition.jx",
+    "Error": "_wad/error.jx",
+    "New": "_wad/new.jx",
+    "Note": "_wad/note.jx",
+    "Tip": "_wad/tip.jx",
+    "Warning": "_wad/warning.jx",
+    "WIP": "_wad/wip.jx",
+    "Autodoc": "_wad/autodoc.jx",
+    "Figure": "_wad/figure.jx",
+    "Tab": "_wad/tab.jx",
+}
 
 RX_FILL_TAG = re.compile(
     r"{%-?\s*(?:fill\s+[0-9A-Za-z_.:$-]+|endfill)\s*-?%}"
@@ -51,7 +64,11 @@ def render_components(html: str, meta: TMetadata) -> str:
         raise ValueError("Invalid 'imports' in metadata, must be a dict")
 
     # The layout view wraps the page. A copy, so it stays out of the metadata.
-    imports = {**imports, "PageLayout": meta.get("view", "theme/page.jx")}
+    imports = {
+        **BUILTIN_IMPORTS,
+        **imports,
+        "PageLayout": meta.get("view", "theme/page.jx")
+    }
 
     html, fill_tags = protect_fill_tags(html, imports)
 
@@ -91,7 +108,8 @@ def protect_fill_tags(
         return token
 
     result = []
-    pos = 0
+    pos = 0  # Where to look for the next tag
+    done = 0  # Up to where the source is already in the result
 
     while match := tag_rx.search(source, pos):
         tag = match.group("tag")
@@ -109,15 +127,17 @@ def protect_fill_tags(
             pos = tag_end
             continue
 
-        result.append(source[pos:tag_end])
+        # A tag that was skipped above (self-closing, or never closed) is
+        # between `done` and here, and it is copied with the rest.
+        result.append(source[done:tag_end])
         result.append(RX_FILL_TAG.sub(protect_fill, source[tag_end:close_start]))
         result.append(source[close_start:close_end])
-        pos = close_end
+        pos = done = close_end
 
     if not result:
         return source, fill_tags
 
-    result.append(source[pos:])
+    result.append(source[done:])
     return "".join(result), fill_tags
 
 

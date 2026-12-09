@@ -8,26 +8,26 @@ title: Installation
 
 Use your package manager
 
-::: tab | Using "**uv**"
+<Tab title="Using **uv**">
 ```bash
 uv add writeadoc --group docs
 ```
-:::
+</Tab>
 
 ### Or install it by itself
 
-::: tab | Using "**uv**"
+<Tab title="Using **uv**">
 ```bash
 uv pip install writeadoc
 ```
-:::
-
-::: tab | Using "**pip**"
+</Tab>
+<Tab title="Using **pip**">
 ```bash
 pip install writeadoc
 ```
-:::
+</Tab>
 
+----
 
 ## Creating a new project
 
@@ -53,6 +53,7 @@ The "**views**" folder contains the templates (the "theme") for the pages of you
 The "**content**" folder will contain your documentation markdown source files. Right now, it
 contains two demo pages: `index.md` and `welcome.md`.
 
+----
 
 ## Running the development server
 
@@ -65,15 +66,17 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser, and you'l
 
 The generated home page is different from the rest: it's a welcome/marketing page. Clicking on the "Documentation" link takes you to the first page of your actual documentation.
 
-::: div stacked only-light
+<Figure class="stacked only-light">
 [![Home page](/assets/images/page-home-light.png)](/assets/images/page-home-light.png){ target="blank"}
 [![First page](/assets/images/page-index-light.png)](/assets/images/page-index-light.png){ target="blank"}
-:::
+</Figure>
 
-::: div stacked only-dark
+<Figure class="stacked only-dark">
 [![Home page](/assets/images/page-home-dark.png)](/assets/images/page-home-dark.png){ target="blank"}
 [![First page](/assets/images/page-index-dark.png)](/assets/images/page-index-dark.png){ target="blank"}
-:::
+</Figure>
+
+----
 
 ## Build
 
