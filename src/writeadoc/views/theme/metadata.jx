@@ -12,7 +12,9 @@
   "url": "{{ site.base_url }}{{ page.url }}",
   "image": "{{ image }}",
   "datePublished": "{{ page.meta.get('date', _now.strftime('%Y-%m-%d')) }}"
-	"keywords": "{{ page.meta.get('keywords', '') | join(', ') | striptags }}"
+  {% if "keywords" in page.meta -%}
+	"keywords": "{{ page.meta.get('keywords') | join(', ') | striptags }}",
+  {% endif -%}
 }
 </script>
 

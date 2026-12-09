@@ -1,0 +1,26 @@
+<section class="sponsors">
+  <div class="page__content">
+    <h2>Sponsored by</h2>
+    <p>
+      {{ site.name }} is open source, licensed under MIT, and completely free to&nbsp;use.
+    </p>
+    <p>
+      If you’d like to support my work, consider becoming a
+      <a href="https://github.com/sponsors/jpsca" target="_blank" rel="noopener">GitHub Sponsor</a>.
+    </p>
+
+    {% for category, sponsors in site.sponsors.items() %}
+    <h3>{{ category|capitalize }} Sponsors</h3>
+    <ul class="sponsors-list">
+      {% for sponsor in sponsors %}
+        <li>
+          <a href="https://github.com/{{ sponsor.handler }}" target="_blank" rel="noopener">
+            <img src="/assets/sponsors/{{ sponsor.handler }}.png" alt="{{ sponsor.name }}" width="180" height="180" />
+            <h4>{{ sponsor.name }}</h4>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </div>
+</section>

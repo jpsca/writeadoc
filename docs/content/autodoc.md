@@ -5,7 +5,7 @@ icon: icons/sparkles.svg
 
 WriteADoc provides functionality for automatically generating documentation from Python code docstrings. It extracts information from docstrings—including descriptions, parameters, return values, examples, and more—and structures them into a standardized format.
 
-----
+**This is a builtin component, you don't have to import them to use it in your pages.**
 
 ## Usage
 

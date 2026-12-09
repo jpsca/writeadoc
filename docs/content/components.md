@@ -1,16 +1,16 @@
 ---
 title: Custom Components
+icon: icons/cube.svg
 ---
 
 Beyond the markdown syntax, you can extend it using custom _components_ and use them in your pages as if they were HTML tags.
 
-A component is a Jx view: a `.jx` file in the `views` folder of your project. WriteADoc include a few of them by default. Example:
+A component is a Jx view: a `.jx` file in the `views` folder of your project. WriteADoc include a few of them by default:
 
-```md
-Lorem ipsum
-
-<Note>This is a "Note" component</Note>
-```
+- [Admonitions](./admonition): `<Note>`, `<Tip>`, `<Warning>`, `<Error>`, `<WIP>`, and `<New>`
+- [`<Figure>`](./figure)
+- [`<Tab>`](./tabs)
+- [`<Autodoc>`](./autodoc)
 
 ----
 

@@ -1,5 +1,6 @@
-{# import "theme/layout.jx" as Layout #}
-{# import "theme/footer.jx" as Footer #}
+{# import "theme/layout.jx" #}
+{# import "theme/footer.jx" #}
+{# import "theme/sponsors.jx" #}
 
 <Layout>
   <div class="headline">
@@ -79,9 +80,9 @@
           </div>
         </article>
       </div>
-
-      <hr />
     </div>
   </div>
+
+  <Sponsors />
   <Footer />
 </Layout>

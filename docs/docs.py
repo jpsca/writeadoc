@@ -31,15 +31,10 @@ pages = [
             "markdown/html.md",
         ],
     },
-    "components/custom.md",
-    {
-        "title": "Builtin Components",
-        "pages": [
-            "components/admonitions.md",
-            "components/figures.md",
-            "components/tabs.md",
-        ],
-    },
+    "components.md",
+    "admonitions.md",
+    "figures.md",
+    "tabs.md",
     "autodoc.md",
     "languages.md",
     "versions.md",
@@ -56,6 +51,14 @@ docs = Docs(
         "version": "1.0",
         "description": "Documentation your users will love",
         "source_code": "https://github.com/jpsca/writeadoc/",
+        "sponsors": {
+            "gold": [
+                {
+                    "name": "Mercedes-Benz Group",
+                    "handler": "mercedes-benz",
+                }
+            ]
+        },
     },
     global_imports={
         "Example": "c/example.jx",

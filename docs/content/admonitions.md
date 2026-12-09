@@ -3,10 +3,10 @@ title: Admonitions
 icon: icons/admonition.svg
 ---
 
-**This is a builtin component, you don't have to import them to use it in your pages.**
-
 Admonitions, also known as _call-outs_, are an excellent choice for including
 side content without significantly interrupting the document flow.
+
+**This is a builtin component, you don't have to import them to use it in your pages.**
 
 <Note title="Some title">
 Hi, this _is_ an admonition box.
