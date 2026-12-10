@@ -4,7 +4,7 @@ title: Changelog
 
 All notable changes to WriteADoc are documented in this file.
 
-## 0.33 (not released)
+## 0.33
 
 ### Added
 
