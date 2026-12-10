@@ -242,6 +242,16 @@ class TestRenderComponents:
             "<p>{{ body }}</p>"
         )
 
+    def test_the_title_of_a_tab_is_inline_markdown(self, render):
+        html = render('<Tab title="**Tab** `1`">\n<p>Hi</p>\n</Tab>')
+
+        assert '<label class="tabs-label"><strong>Tab</strong> <code>1</code></label>' in html
+
+    def test_the_caption_of_a_figure_is_inline_markdown(self, render):
+        html = render('<Figure caption="A **bold** caption">\n<p>Hi</p>\n</Figure>')
+
+        assert "<figcaption>A <strong>bold</strong> caption</figcaption>" in html
+
     def test_the_page_is_wrapped_in_the_view_from_the_metadata(self):
         source = render_components("<p>Hi</p>", {"view": "theme/custom.jx"})
 

@@ -17,8 +17,10 @@ from .table import table
 from .toc import add_toc_hook
 
 
+renderer = HTMLRenderer(escape=False)
+
 md = mistune.Markdown(
-    HTMLRenderer(escape=False),
+    renderer,
     plugins=[
         abbr,
         def_list,
@@ -50,7 +52,21 @@ def render_markdown(source: str, **kwargs: t.Any) -> tuple[str, MutableMapping]:
     return str(html), state.env
 
 
-def markdown_tag(*, caller: Callable[[], str], template: t.Any) -> str:
-    """The `{% markdown %}` tag of the views: renders its body as markdown."""
+def render_inline_markdown(source: str) -> str:
+    """Render the given Markdown source as inline content: without a `<p>`
+    around it, and with no blocks (headings, lists, code blocks, etc.)."""
+    state = mistune.BlockState()
+    tokens = md.inline(source.strip(), state.env)
+    return str(renderer(tokens, state))
+
+
+def markdown_tag(*, caller: Callable[[], str], template: t.Any, inline: bool = False) -> str:
+    """The `{% markdown %}` tag of the views: renders its body as markdown.
+
+    With `{% markdown inline=True %}` the body is rendered as inline content,
+    for the places where a paragraph is not allowed, like a `<label>`.
+    """
+    if inline:
+        return render_inline_markdown(caller())
     html, _ = render_markdown(dedent(caller().strip("\n")))
     return html

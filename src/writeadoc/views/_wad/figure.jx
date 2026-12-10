@@ -2,7 +2,7 @@
 
 <figure {{ attrs.render() }}>
   {% if caption -%}
-  <figcaption>{% markdown %}{{ caption }}{% endmarkdown %}</figcaption>
+  <figcaption>{% markdown inline=True %}{{ caption }}{% endmarkdown %}</figcaption>
   {%- endif %}
   {{ content }}
 </figure>

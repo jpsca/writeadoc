@@ -148,9 +148,15 @@ The attributes are not rendered as markdown. If you want one to be, use the `mar
 {# def caption="" #}
 
 <figure {{ attrs.render() }}>
-  <figcaption>{% markdown %}{{ caption }}{% endmarkdown %}</figcaption>
+  <figcaption>{% markdown inline=True %}{{ caption }}{% endmarkdown %}</figcaption>
   {{ content }}
 </figure>
+```
+
+With `inline=True` the text is rendered with the inline syntax only, like `**bold**` or a link, and without a `<p>` around it. Use it where a paragraph does not belong, like a caption or a `<label>`. Without it, the text is rendered like the content of a page, blocks included:
+
+```html+jinja
+<div class="description">{% markdown %}{{ description }}{% endmarkdown %}</div>
 ```
 
 Do not use it with `content`, that is already rendered.

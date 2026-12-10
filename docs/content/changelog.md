@@ -4,10 +4,23 @@ title: Changelog
 
 All notable changes to WriteADoc are documented in this file.
 
+## 0.33 (not released)
+
+### Added
+
+- The `markdown` tag of the views has an `inline` option: `{% markdown inline=True %}` renders its content with the inline syntax only, without a `<p>` around it. See [Markdown in the attributes](/docs/components/#markdown-in-the-attributes).
+
+### Fixed
+
+- The title of a `<Tab>` and the caption of a `<Figure>` are no longer wrapped in an extra paragraph.
+
+----
+
 ## 0.31
 
 ### Breaking changes
 
+- You must copy [`css/components.css`](https://raw.githubusercontent.com/jpsca/writeadoc/refs/heads/main/src/writeadoc/blueprint/assets/css/components.css) and [`js/tabs.js`](https://raw.githubusercontent.com/jpsca/writeadoc/refs/heads/main/src/writeadoc/blueprint/assets/js/tabs.js) to your assets so the components can work.
 - The `:::` directives are gone. Admonitions, figures, tabs and the API documentation are now [components](/docs/components/), written as tags:
 
     - `::: note | Title` is now `<Note title="Title">`

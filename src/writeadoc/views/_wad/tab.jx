@@ -1,7 +1,7 @@
 {#def title="Tab", selected=False, new=False #}
 
 <div {{ attrs.render(class="tab", data_new=new) }}>
-  <label class="tabs-label">{% markdown %}{{ title }}{% endmarkdown %}</label>
+  <label class="tabs-label">{% markdown inline=True %}{{ title }}{% endmarkdown %}</label>
   <input type="radio" class="tabs-radio"{% if selected %} checked{% endif %} hidden>
   {{ content }}
 </div>
