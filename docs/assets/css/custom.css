@@ -120,7 +120,19 @@
   font-size: 90%;
 }
 
+.page-index h2 {
+  color: inherit;
+  margin-bottom: 2rem;
+  text-align: center;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
 @media (min-width: 80rem) {
+  .page-index h2 {
+    font-size: 2rem;
+  }
   .page-index .grid {
     flex-direction: row;
   }
@@ -140,50 +152,109 @@
 }
 
 
-.page-index .footer {
+.sponsors {
+  background: var(--color-base-darker);
+}
+.sponsors .page__content {
+  text-align: left;
+  gap: 0;
+  max-width: 60rem;
+  padding: 2rem;
+}
+.sponsors h2 {
+  color: inherit;
+  margin: 0 0 1.5rem;
+}
+.sponsors h3 {
+  margin: 1rem 0;
+}
+.sponsors p {
+  margin: 0 0 1rem 0;
+}
+.sponsors-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+.sponsors-list li {
+  display: block;
+}
+.sponsors-list li a {
+  text-decoration: none;
+  cursor: pointer;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  border-radius: 4px;
+}
+.sponsors-list--platinum li a {
+  width: 140px;
+}
+.sponsors-list--gold li a {
+  width: 100px;
+}
+.sponsors-list--sponsors li a {
+  width: 50px;
+}
+.sponsors-list--backers li a {
+  width: 30px;
+}
+.sponsors-list img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.footer {
   display: flex;
   padding: 4rem 2rem;
   border-top: 1px solid var(--color-base-darker);
   width: 100%;
   background: var(--color-base);
 }
-.page-index .footer div {
+.footer div {
   align-items: center;
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1rem;
-  font-size: 1rem;
-  line-height: 1.4;
+  gap: 0.5rem;
   letter-spacing: -0.01em;
   color: var(--color-gray-light);
   max-width: 100%;
+  font-size: 1.1rem;
 }
-@media (min-width: 64rem) {
-  .page-index .footer div {
-    font-size: 1.2rem;
-  }
-}
-.page-index .footer .logos {
+.footer .logos {
   display: flex;
   gap: 1rem;
   align-items: center;
   justify-content: center;
 }
-.page-index .footer .logos a {
+.footer a {
+  white-space: nowrap;
+}
+.footer .logos a {
   color: var(--color-gray);
 }
 @media (prefers-color-scheme: dark) {
-  html:not(.cs-light) .page-index .footer img  {
+  html:not(.cs-light) .footer img  {
     filter: invert(100%);
   }
 }
-.page-index .footer div p {
-  padding: 0
-}
-.page-index .footer .madewith {
+.footer div p {
+  padding: 0;
+  margin: 0;
   text-align: center;
-  font-size: 0.75em;
+  line-height: 1.6;
+  font-size: 1rem;
+  max-width: 25rem;
+}
+.footer .madewith {
   margin-top: 0.5rem;
-  line-height: 1.5;
+  font-size: 0.75em;
 }
