@@ -25,9 +25,8 @@
 {% endfor -%}
 
 <Metadata />
-{{ _render_importmap() }}
 
-<script type="module" src="/assets/js/turbo.min.js"></script>
+{{ _render_importmap() }}
 <script type="module" src="/assets/js/script.js"></script>
 {% for url in assets.collect_js() -%}
 <script src="/assets/{{ url }}" type="module"></script>

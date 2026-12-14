@@ -1,8 +1,8 @@
 {# def caption="" #}
 
 <figure {{ attrs.render() }}>
+  {{ content }}
   {% if caption -%}
   <figcaption>{% markdown inline=True %}{{ caption }}{% endmarkdown %}</figcaption>
   {%- endif %}
-  {{ content }}
 </figure>

@@ -10,6 +10,3 @@ Load your application’s JavaScript bundle inside the <head> element instead. <
 For more information, see: https://turbo.hotwired.dev/handbook/building#working-with-script-elements
 ——
 Suppress this warning by adding a "data-turbo-suppress-warning" attribute to: %s`,e.outerHTML);e=e.parentElement}})(),window.Turbo={...Turbo,StreamActions:StreamActions},start();export{FetchEnctype,FetchMethod,FetchRequest,FetchResponse,FrameElement,FrameLoadingStyle,FrameRenderer,PageRenderer,PageSnapshot,StreamActions,StreamElement,StreamSourceElement,cache,clearCache,config,connectStreamSource,disconnectStreamSource,fetchWithTurboHeaders as fetch,fetchEnctypeFromString,fetchMethodFromString,isSafe,navigator$1 as navigator,registerAdapter,renderStreamMessage,session,setConfirmMethod,setFormMode,setProgressBarDelay,start,visit};
-
-/* Added so the DOMContentLoaded events work without any changes. */
-document.addEventListener("turbo:load", function() { document.dispatchEvent(new CustomEvent("DOMContentLoaded")); });

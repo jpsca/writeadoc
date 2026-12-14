@@ -8,7 +8,7 @@
     border-radius: 0 0.3rem 0.3rem 0;
     border: 0;
     border-left: 5px solid rgb(var(--admonition-rgb));
-    box-shadow: 0 0 0 1px rgba(var(--rgb-gray), 0.1);
+    box-shadow: 0 0 0 1px alpha(from var(--color-gray) / 0.1);
     display: flow-root;
     font-size: 0.9em;
     margin: var(--flow-space, 1.4em) 0;
@@ -127,9 +127,9 @@
   .page__content figcaption {
     font-style: italic;
     font-size: 0.8em;
-    margin: var(--space-small) auto var(--space-medium);
+    margin: 0.5rem auto 1rem;
     max-width: 24rem;
-    color: rgb(var(--rgb-gray));
+    color: var(--color-gray);
   }
 }
 
@@ -278,15 +278,21 @@
     flex-direction: column;
     flex-wrap: nowrap;
     gap: 1em;
+    width: 100%;
+  }
+  .page__content .columns > * {
+    width: 100%;
+    max-width: 100%;
+    flex: 1 1 auto;
   }
   @media (min-width: 48rem) {
     .page__content .columns {
       flex-direction: row;
-      justify-content: stretch;
+      justify-content: space-between;
     }
-  }
-  .page__content .columns > * {
-    width: 100%;
+    .page__content .columns > * {
+      margin: 0;
+    }
   }
 }
 
@@ -318,25 +324,6 @@
     }
   }
 }
-
-
-/******* EXAMPLES *******/
-@layer components {
-  .page__content .example {
-    border-radius: 0 0.3rem 0.3rem 0;
-    border: 0;
-    box-shadow: 0 0 0 1px rgba(var(--rgb-gray), 0.1);
-    display: flow-root;
-    margin: var(--flow-space, 1.4em) 0;
-    padding: 0 1em;
-    page-break-inside: avoid;
-  }
-  .page__content .example > * {
-    margin-top: 1em;
-    margin-bottom: 1em;
-  }
-}
-
 
 /******* BUTTONS *******/
 @layer components {
@@ -415,6 +402,24 @@
   }
   .btn.btn--icon {
     padding: 0.3em;
+  }
+}
+
+/******* EXAMPLES *******/
+@layer components {
+  .page__content .example {
+
+    border-radius: 0 0.3rem 0.3rem 0;
+    border: 0;
+    box-shadow: 0 0 0 1px alpha(from var(--color-gray) / 0.1);
+    display: flow-root;
+    margin: var(--flow-space, 1.4em) 0;
+    padding: 0 1em;
+    page-break-inside: avoid;
+  }
+  .page__content .example > * {
+    margin-top: 1em;
+    margin-bottom: 1em;
   }
 }
 
