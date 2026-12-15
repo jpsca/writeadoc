@@ -61,6 +61,7 @@ Will be part of a separate, new tab group.
 
 If desired, you can specify a tab to be selected by default with the `selected` option.
 
+<Example>
 ```md
 <Tab title="Tab 1 title">
 Tab 1 content
@@ -78,3 +79,4 @@ Tab 1 content
 <Tab title="Tab 2 title" selected>
 Tab 2 should be selected by default.
 </Tab>
+</Example>

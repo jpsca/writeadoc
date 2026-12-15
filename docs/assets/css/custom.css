@@ -84,10 +84,10 @@
   gap: 0;
   align-items: flex-start;
   justify-content: space-between;
-  box-shadow: 0 0 0 1px rgba(var(--rgb-gray), 0.1);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-gray) 10%, transparent);
   border-radius: 1em;
   padding: 1rem;
-  background: rgba(var(--rgb-gray), 0.02);
+  background: color-mix(in srgb, var(--color-gray) 2%, transparent);
   height: 100%;
   width: 100%;
   transition: all var(--transition);
@@ -95,7 +95,7 @@
   text-align: left;
 }
 .page-index .grid > article:hover > div {
-  box-shadow: 0 0 0 1px rgba(var(--rgb-gray), 0.3);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-gray) 30%, transparent);
 }
 .page-index .grid > article > div > div {
   padding: 0 1em 0;
@@ -245,7 +245,7 @@
   color: var(--color-gray);
 }
 @media (prefers-color-scheme: dark) {
-  html:not(.cs-light) .footer img  {
+  html:not(.light) .footer img  {
     filter: invert(100%);
   }
 }

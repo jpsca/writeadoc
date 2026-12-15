@@ -30,23 +30,23 @@
   html {
     color-scheme: light dark;
   }
-  html.cs-light {
+  html.light {
     color-scheme: light;
   }
-  html.cs-dark {
+  html.dark {
     color-scheme: dark;
   }
-  html.cs-light .only-dark,
-  html.cs-dark .only-light {
+  html.light .only-dark,
+  html.dark .only-light {
     display: none !important;
   }
   @media (prefers-color-scheme: light) {
-    html:not(.cs-dark) .only-dark {
+    html:not(.dark) .only-dark {
       display: none !important;
     }
   }
   @media (prefers-color-scheme: dark) {
-    html:not(.cs-light) .only-light {
+    html:not(.light) .only-light {
       display: none !important;
     }
   }
@@ -221,8 +221,7 @@
   }
 
   ::selection {
-    background: rgba(var(--rgb-accent), 0.5);
-    color: var(--color-white)
+    background: color-mix(in srgb, var(--color-accent) 25%, transparent);
   }
 }
 
@@ -561,11 +560,11 @@
     margin: 1em auto;
   }
 
-  html.cs-dark img.invert {
+  html.dark img.invert {
     filter: invert(100%);
   }
   @media (prefers-color-scheme: dark) {
-    html:not(.cs-light) img.invert {
+    html:not(.light) img.invert {
       filter: invert(100%);
     }
   }
@@ -582,7 +581,7 @@
     color: var(--color-gray-light);
     font-weight: 600;
     white-space: nowrap;
-    background-color: rgba(var(--rgb-base-darkest), 0.4);
+    background-color: color-mix(in srgb, var(--color-base-darkest) 40%, transparent);
     font-size: 0.9em;
   }
   .page__content table thead {
@@ -603,6 +602,6 @@
   }
 
   .page__content table tbody tr:nth-child(even) {
-    background-color: rgba(var(--rgb-base-darkest), 0.1);
+    background-color: color-mix(in srgb, var(--color-base-darkest) 10%, transparent);
   }
 }

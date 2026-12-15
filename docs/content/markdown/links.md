@@ -7,20 +7,20 @@ To create a link, enclose the link text in brackets (e.g., [Duck Duck Go]), and 
 
 <Example>
 ```md
-My favorite search engine is [Duck Duck Go](https://duckduckgo.com).
+I like [Duck Duck Go](https://duckduckgo.com).
 ```
 
-My favorite search engine is [Duck Duck Go](https://duckduckgo.com).
+I like [Duck Duck Go](https://duckduckgo.com).
 </Example>
 
 You can optionally add a title to a link. This will appear as a tooltip when the user hovers over the link. To add a title, enclose it in quotation marks after the URL.
 
 <Example>
 ```md
-My favorite search engine is [Duck Duck Go](https://duckduckgo.com "The best for privacy").
+I like [Duck Duck Go](https://duckduckgo.com "Cuack").
 ```
 
-My favorite search engine is [Duck Duck Go](https://duckduckgo.com "The best for privacy").
+I like [Duck Duck Go](https://duckduckgo.com "Cuack").
 </Example>
 
 ----
@@ -49,14 +49,14 @@ To emphasize links, add asterisks before and after the brackets and parentheses.
 
 <Example>
 ```md
-The **[EFF website](https://eff.org)**.
+The **[WriteADoc website](https://writeadoc.scaletti.dev)**.
 
 This is the *[Markdown Guide](https://www.markdownguide.org)*.
 
 See the section on [`code`](#code).
 ```
 
-The **[EFF website](https://eff.org)**.
+The **[WriteADoc website](https://writeadoc.scaletti.dev)**.
 
 This is the *[Markdown Guide](https://www.markdownguide.org)*.
 

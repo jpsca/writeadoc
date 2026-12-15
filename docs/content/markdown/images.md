@@ -7,10 +7,10 @@ To add an image, use an exclamation mark (`!`), followed by the alt text in brac
 
 <Example>
 ```md
-![The San Juan Mountains are beautiful!](/assets/images/san-juan-mountains.jpg "San Juan Mountains")
+![The Mountains are beautiful!](/assets/images/san-juan-mountains.jpg "Mountains")
 ```
 
-![The San Juan Mountains are beautiful!](/assets/images/san-juan-mountains.jpg "San Juan Mountains")
+![The Mountains are beautiful!](/assets/images/san-juan-mountains.jpg "Mountains")
 </Example>
 
 ----

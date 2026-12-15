@@ -14,12 +14,12 @@
     /* color-scheme: dark; */
     text-align: left;
     color: light-dark(var(--color-gray), #E6E1DC);
-    background: var(--color-base-darker);
-    border: 1px solid var(--color-base-darkest);
+    background: light-dark(rgb(235, 237, 239), rgb(15,15,15));
+    border: 1px solid light-dark(var(--color-base-darkest), var(--color-base-dark));
   }
 
   .highlight .filename {
-    border-bottom: 1px solid rgba(var(--rgb-black), 0.05);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-black) 5%, transparent);;
     font-family: monospace;
     padding: 0.6em 1.2em 0.4em;
     margin-bottom: 0.4em;
@@ -27,12 +27,13 @@
     font-size: 0.8em;
     border-radius: 0.3em 0.3em 0 0;
     width: fit-content;
+    width: 100%;
   }
 
   .highlight [data-linenos]::before {
-    color: rgba(var(--rgb-gray-light), 0.8);
+    color: color-mix(in srgb, var(--color-gray-light) 80%, transparent);
     font-size: 0.9em;
-    box-shadow: -.05rem 0 rgba(var(--rgb-gray-lighter), 0.2) inset;
+    box-shadow: -.05rem 0 color-mix(in srgb, var(--color-gray-lighter) 20%, transparent) inset;
     content: attr(data-linenos);
     margin-left: -1.17647em;
     margin-right: 1.17647em;
@@ -44,13 +45,12 @@
   }
 
   .highlight [data-linenos].special::before {
-    background-color: rgba(var(--rgb-black), 0.2);
+    background-color: color-mix(in srgb, var(--color-black) 20%, transparent);
   }
 
   .highlight .hll {
-    --rgb-hll: 66, 135, 255;
-    background-color: rgba(var(--rgb-hll), 0.1);
-    box-shadow: 2px 0 0 0 rgb(var(--rgb-hll)) inset;
+    background-color: rgba(66, 135, 255, 0.1);
+    box-shadow: 2px 0 0 0 rgb(66, 135, 255) inset;
     display: block;
     padding: 0 1.2em;
     margin: 0 -1.2em;
